@@ -38,8 +38,9 @@ import story.Ending;
 public final class RecordsService {
     private final ProfileStore store;
     private final ExecutorService writer;
-    /** Achievements checked and listed, in display order. */
-    private final List<Achievement> achievements;
+    /** Achievements checked and listed per player-count track. */
+    private final Map<AchievementTrack, List<Achievement>> achievements =
+            new EnumMap<AchievementTrack, List<Achievement>>(AchievementTrack.class);
     private final Map<String, RunRecord> records = new LinkedHashMap<String, RunRecord>();
     /**
      * Unlock time of each achievement tier, by {@link Achievement#unlockKey}.
@@ -80,9 +81,13 @@ public final class RecordsService {
      * hidden achievements that the game does not define.
      */
     RecordsService(final Path file, final List<Achievement> achievements) {
-        this.achievements = Collections.unmodifiableList(
-                new ArrayList<Achievement>(achievements));
         for (AchievementTrack track : AchievementTrack.values()) {
+            List<Achievement> available = new ArrayList<Achievement>();
+            for (Achievement achievement : achievements)
+                if (achievement.isAvailableOn(track))
+                    available.add(achievement);
+            this.achievements.put(track,
+                    Collections.unmodifiableList(available));
             this.unlockTimes.put(track, new LinkedHashMap<String, Long>());
             this.progress.put(track, new HashMap<Achievement, Long>());
         }
@@ -224,7 +229,7 @@ public final class RecordsService {
         List<StatTally> stages = new ArrayList<StatTally>();
         for (StageClear stage : record.getStagesCleared())
             stages.add(stage.toTally());
-        for (Achievement achievement : this.achievements) {
+        for (Achievement achievement : this.achievements.get(track)) {
             if (achievement.getStat().isProfileWide())
                 continue;
             boolean perStage = achievement.getScope() == Achievement.Scope.STAGE
@@ -250,7 +255,8 @@ public final class RecordsService {
 
     /** Sets the progress of the achievements that count seen endings. */
     private void countEndings() {
-        for (Achievement achievement : this.achievements)
+        for (Achievement achievement : this.achievements.get(
+                AchievementTrack.ONE_PLAYER))
             if (achievement.getStat() == Stat.ENDINGS_SEEN)
                 this.progress.get(AchievementTrack.ONE_PLAYER).put(achievement,
                         Long.valueOf(this.seenEndings.size()));
@@ -276,7 +282,7 @@ public final class RecordsService {
             return false;
         StatTally stage = clear.toTally();
         long now = System.currentTimeMillis();
-        for (Achievement achievement : this.achievements)
+        for (Achievement achievement : this.achievements.get(this.activeTrack))
             if (achievement.getScope() == Achievement.Scope.STAGE
                     && achievement.counts(stage))
                 reach(this.activeTrack, achievement, achievement.tiersReached(
@@ -287,14 +293,14 @@ public final class RecordsService {
     /** Unlocks every tier the progress of each achievement reaches. */
     private void checkProgress(final AchievementTrack track,
             final long timeMillis) {
-        for (Achievement achievement : this.achievements)
+        for (Achievement achievement : this.achievements.get(track))
             reach(track, achievement, achievement.tiersReached(
                     getProgress(track, achievement)), timeMillis);
     }
 
     /** Unlocks the tiers the run being played reaches, where known live. */
     private void checkLive(final AchievementTrack track, final long timeMillis) {
-        for (Achievement achievement : this.achievements)
+        for (Achievement achievement : this.achievements.get(track))
             if (achievement.isCheckedLive() && achievement.counts(this.activeRun))
                 reach(track, achievement, achievement.tiersReached(
                         this.activeRun.get(achievement.getStat())), timeMillis);
@@ -304,6 +310,8 @@ public final class RecordsService {
     private void reach(final AchievementTrack track,
             final Achievement achievement, final int tiers,
             final long timeMillis) {
+        if (!achievement.isAvailableOn(track))
+            return;
         for (int tier = 1; tier <= tiers; tier++)
             unlock(track, achievement, tier, timeMillis);
     }
@@ -472,6 +480,8 @@ public final class RecordsService {
         if (track == null || achievement == null)
             throw new IllegalArgumentException("track and achievement must not be null.");
         achievement.getTarget(tier);
+        if (!achievement.isAvailableOn(track))
+            return null;
         return this.unlockTimes.get(track).get(
                 Achievement.unlockKey(achievement.getId(), tier));
     }
@@ -485,6 +495,8 @@ public final class RecordsService {
             final Achievement achievement) {
         if (track == null || achievement == null)
             throw new IllegalArgumentException("track and achievement must not be null.");
+        if (!achievement.isAvailableOn(track))
+            return 0;
         int tiers = 0;
         Map<String, Long> trackUnlocks = this.unlockTimes.get(track);
         while (tiers < achievement.getTierCount() && trackUnlocks.containsKey(
@@ -522,7 +534,7 @@ public final class RecordsService {
         if (track == null)
             throw new IllegalArgumentException("track must not be null.");
         List<AchievementStatus> result = new ArrayList<AchievementStatus>();
-        for (Achievement achievement : this.achievements) {
+        for (Achievement achievement : this.achievements.get(track)) {
             int tiers = getUnlockedTiers(track, achievement);
             result.add(new AchievementStatus(achievement, tiers,
                     getProgress(track, achievement),
