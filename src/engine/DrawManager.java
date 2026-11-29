@@ -2837,21 +2837,22 @@ public final class DrawManager {
         int left = screen.getWidth() * 16 / 100;
         int right = screen.getWidth() * 84 / 100;
         backBufferGraphics.setColor(Color.WHITE);
-        if (service.getRecordCount() == 0) {
+        if (service.getSinglePlayerRecordCount() == 0) {
             drawCenteredRegularString(screen, LanguageManager.get("records.noRuns"), y + line);
             y += line * 2;
         } else {
             drawLabelValue(LanguageManager.get("records.highestScore"),
-                    Integer.toString(service.getHighestScore()),
+                    Integer.toString(service.getSinglePlayerHighestScore()),
                     left, right, y + line);
             drawLabelValue(LanguageManager.get("records.mostEnemies"),
-                    Integer.toString(service.getMostEnemiesDefeated()),
+                    Integer.toString(service.getSinglePlayerMostEnemiesDefeated()),
                     left, right, y + line * 2);
             drawLabelValue(LanguageManager.get("records.longestSurvival"),
-                    formatPlayTime(service.getLongestSurvivalMillis()), left, right, y + line * 3);
+                    formatPlayTime(service.getSinglePlayerLongestSurvivalMillis()),
+                    left, right, y + line * 3);
             y += line * 4;
         }
-        CumulativeStats stats = service.getCumulativeStats();
+        CumulativeStats stats = service.getSinglePlayerCumulativeStats();
         String[][] totals = {
                 { LanguageManager.get("records.completedRuns"),
                         Integer.toString(stats.getRunsCompleted()) },

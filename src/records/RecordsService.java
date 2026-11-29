@@ -354,6 +354,56 @@ public final class RecordsService {
                 Ending.values().length);
     }
 
+    /** @return completed records played by one player. */
+    public synchronized int getSinglePlayerRecordCount() {
+        int count = 0;
+        for (RunRecord record : this.records.values())
+            if (!record.getMode().isTwoPlayer())
+                count++;
+        return count;
+    }
+
+    /** @return cumulative stats for one-player runs, for the records stats tab. */
+    public synchronized CumulativeStats getSinglePlayerCumulativeStats() {
+        return new CumulativeStats(singlePlayerRecords(), this.seenEndings.size(),
+                Ending.values().length);
+    }
+
+    /** @return highest score among one-player runs. */
+    public synchronized int getSinglePlayerHighestScore() {
+        int result = 0;
+        List<RunRecord> singlePlayerRecords = singlePlayerRecords();
+        if (!singlePlayerRecords.isEmpty())
+            result = Integer.MIN_VALUE;
+        for (RunRecord record : singlePlayerRecords)
+            result = Math.max(result, record.getScore());
+        return result;
+    }
+
+    /** @return most enemies defeated in a one-player run. */
+    public synchronized int getSinglePlayerMostEnemiesDefeated() {
+        int result = 0;
+        for (RunRecord record : singlePlayerRecords())
+            result = Math.max(result, record.getEnemiesDefeated());
+        return result;
+    }
+
+    /** @return longest one-player run, in milliseconds. */
+    public synchronized long getSinglePlayerLongestSurvivalMillis() {
+        long result = 0;
+        for (RunRecord record : singlePlayerRecords())
+            result = Math.max(result, record.getActiveDurationMillis());
+        return result;
+    }
+
+    private List<RunRecord> singlePlayerRecords() {
+        List<RunRecord> result = new ArrayList<RunRecord>();
+        for (RunRecord record : this.records.values())
+            if (!record.getMode().isTwoPlayer())
+                result.add(record);
+        return result;
+    }
+
     public synchronized int getHighestScore() {
         int result = 0;
         if (!this.records.isEmpty())

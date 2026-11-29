@@ -207,6 +207,30 @@ class RunBrowsingTest {
     }
 
     @Test
+    void recordsPageStatsExcludeTwoPlayerRunsWithoutChangingOverallStats() {
+        RecordsService records = service();
+        records.completeRun(new RunRecord("solo", RunMode.CAMPAIGN, 100, 8,
+                30000, 1, new RunStats(2, 4, 20, 10, 1, 1, 2),
+                Arrays.asList(new StageClear(1, 8, 2, 20, 10, 1, 1, 2, 30))));
+        records.completeRun(new RunRecord("co-op", RunMode.CAMPAIGN_2P, 900, 80,
+                90000, 2, new RunStats(5, 12, 100, 75, 4, 3, 6)));
+
+        assertEquals(1, records.getSinglePlayerRecordCount());
+        assertEquals(100, records.getSinglePlayerHighestScore());
+        assertEquals(8, records.getSinglePlayerMostEnemiesDefeated());
+        assertEquals(30000, records.getSinglePlayerLongestSurvivalMillis());
+        CumulativeStats singlePlayer = records.getSinglePlayerCumulativeStats();
+        assertEquals(1, singlePlayer.getRunsCompleted());
+        assertEquals(8, singlePlayer.getEnemiesDefeated());
+        assertEquals(20, singlePlayer.getShotsFired());
+        assertEquals(10, singlePlayer.getHits());
+        assertEquals(1, singlePlayer.getStagesCleared());
+
+        assertEquals(2, records.getCumulativeStats().getRunsCompleted());
+        assertEquals(88, records.getCumulativeStats().getEnemiesDefeated());
+    }
+
+    @Test
     void abandonedRunsAreNotCounted() {
         RecordsService records = service();
         records.startRun("abandoned");
