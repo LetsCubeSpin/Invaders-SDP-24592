@@ -902,7 +902,7 @@ class AchievementDefinitionTest {
             List<Achievement> listed = new ArrayList<Achievement>();
             for (AchievementStatus status : records.getAchievementStatuses())
                 listed.add(status.getAchievement());
-            assertEquals(Achievement.values(), listed);
+            assertEquals(Achievement.valuesFor(AchievementTrack.ONE_PLAYER), listed);
             assertEquals(Collections.emptyList(), records.getCurrentRunUnlocks());
         } finally {
             records.close();
