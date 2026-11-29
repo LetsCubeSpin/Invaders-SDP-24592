@@ -30,7 +30,7 @@ public final class RecordsSmokeTest {
         testLatestMainMenuOrder();
         testRunRecordModeAndStats();
         testRunSessionStatistics();
-        testProfileVersionTwoRoundTrip();
+        testProfileVersionThreeRoundTrip();
         testInvalidVersionTwoProfiles();
         testRunDetailLines();
         System.out.println("RecordsSmokeTest passed: "+checks+" checks.");
@@ -770,7 +770,8 @@ private static void testRunRecordModeAndStats() {
     assertTrue(new RunStats(0, 0, 0, 5, 0, 0, 0).getAccuracy() == 0, "no shots means no accuracy");
     assertTrue(new RunStats(0, 0, 2, 5, 0, 0, 0).getAccuracy() == 1, "accuracy never passes 1");
     assertFalse(RunMode.INFINITE.hasStages(), "infinite has no stages");
-    assertTrue(RunMode.CAMPAIGN.hasStages() && RunMode.STORY.hasStages(), "campaign and story have stages");
+    assertTrue(RunMode.CAMPAIGN.hasStages() && RunMode.CAMPAIGN_2P.hasStages()
+            && RunMode.STORY.hasStages(), "campaign and story have stages");
     expectException(IllegalArgumentException.class, new CheckedAction() {
         public void run() { new RunRecord("x", null, 0, 0, 0, 1, RunStats.EMPTY); }
     }, "mode is required");
@@ -869,21 +870,21 @@ private static String profileVersion(final Path file) throws IOException {
     try (java.io.Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { properties.load(reader); }
     return properties.getProperty("version");
 }
-private static void testProfileVersionTwoRoundTrip() throws Exception {
-    Path profile = testDirectory("profile-v2").resolve("profile.properties");
-    RunRecord campaign = new RunRecord("v2-campaign", RunMode.CAMPAIGN, 900, 25, 61000, 5,
+private static void testProfileVersionThreeRoundTrip() throws Exception {
+    Path profile = testDirectory("profile-v3").resolve("profile.properties");
+    RunRecord campaign = new RunRecord("v3-campaign", RunMode.CAMPAIGN, 900, 25, 61000, 5,
             new RunStats(4, 11, 120, 25, 2, 1, 3));
-    RunRecord infinite = new RunRecord("v2-infinite", RunMode.INFINITE, 300, 9, 20000, 6,
+    RunRecord infinite = new RunRecord("v3-infinite", RunMode.INFINITE, 300, 9, 20000, 6,
             new RunStats(0, 0, 45, 9, 3, 0, 0));
     RecordsService service = new RecordsService(profile);
     service.completeRun(campaign); service.completeRun(infinite);
     service.close();
-    assertTrue(service.getSaveError() == null, "v2 profile writes successfully");
-    assertEquals("2", profileVersion(profile), "profiles are written as version 2");
+    assertTrue(service.getSaveError() == null, "v3 profile writes successfully");
+    assertEquals("3", profileVersion(profile), "profiles are written as version 3");
     RecordsService restarted = new RecordsService(profile);
-    assertEquals(2, restarted.getRecordCount(), "v2 records restore after restart");
+    assertEquals(2, restarted.getRecordCount(), "v3 records restore after restart");
     for (RunRecord restored : restarted.getTopRuns())
-        assertSameRecord(restored.getRunId().equals("v2-campaign") ? campaign : infinite, restored,
+        assertSameRecord(restored.getRunId().equals("v3-campaign") ? campaign : infinite, restored,
                 "restored " + restored.getRunId());
     restarted.close();
 }
@@ -915,7 +916,7 @@ private static void testInvalidVersionTwoProfiles() throws Exception {
         header.replace("version=2", "version=1") + "record.0.mode=CAMPAIGN\n" + stats,
         header.replace("version=2", "version=1").replace("record.count=1", "record.count=0"),
         header + "record.0.mode=UNKNOWN\n" + stats,
-        header.replace("version=2", "version=3") + "record.0.mode=CAMPAIGN\n" + stats,
+        header.replace("version=2", "version=4") + "record.0.mode=CAMPAIGN\n" + stats,
     };
     String[] reason = {"missing mode", "unknown mode", "missing statistic", "negative statistic",
             "version 1", "empty version 1", "removed unknown mode", "future version"};

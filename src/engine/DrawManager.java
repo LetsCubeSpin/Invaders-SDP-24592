@@ -29,6 +29,7 @@ import hud.FloatingScoreHud;
 import hud.AchievementToast;
 import hud.ItemStatus;
 import records.AchievementStatus;
+import records.AchievementTrack;
 import records.AchievementUnlock;
 import records.Achievement;
 import records.RecordsService;
@@ -2200,7 +2201,14 @@ public final class DrawManager {
      */
     public void drawAchievementList(final Screen screen, final RecordsService service,
             final int firstShown) {
-        List<AchievementStatus> statuses = service.getAchievementStatuses();
+        drawAchievementList(screen, service, AchievementTrack.ONE_PLAYER,
+                firstShown);
+    }
+
+    public void drawAchievementList(final Screen screen,
+            final RecordsService service, final AchievementTrack track,
+            final int firstShown) {
+        List<AchievementStatus> statuses = service.getAchievementStatuses(track);
         int perPage = getAchievementsPerPage(screen);
         int first = Math.max(0, Math.min(firstShown, statuses.size() - perPage));
         int unlocked = 0;
@@ -2211,11 +2219,18 @@ public final class DrawManager {
         String summary = String.format(Locale.ROOT,
                 LanguageManager.get("records.achievementSummary"),
                 unlocked, statuses.size());
+        summary += "   " + LanguageManager.get("records.players") + ": "
+                + getAchievementTrackName(track);
         if (statuses.size() > perPage)
             summary += "   " + String.format(Locale.ROOT,
                     LanguageManager.get("records.achievementScroll"), first + 1,
                     Math.min(statuses.size(), first + perPage));
-        drawCenteredRegularString(screen, summary, getRecordsPageTop(screen));
+        int top = getRecordsPageTop(screen);
+        drawCenteredRegularString(screen, summary, top);
+        drawKeyHelp(screen, top + fontRegularMetrics.getHeight(),
+                new int[] { PlayerRecordsScreen.PLAYER_FILTER, MenuScreen.NONE },
+                "P", LanguageManager.get("records.playerFilterHelp"),
+                "Up/Down", LanguageManager.get("records.select"));
         int y = achievementListTop(screen);
         for (int i = first; i < Math.min(statuses.size(), first + perPage); i++) {
             drawAchievementRow(screen, statuses.get(i), y);
@@ -2522,6 +2537,16 @@ public final class DrawManager {
             final RunFilter filter, final PlayerFilter playerFilter,
             final int selectedRun, final int firstRun,
             final int firstAchievement) {
+        drawRecordsPage(screen, service, tab, order, filter, playerFilter,
+                AchievementTrack.ONE_PLAYER, selectedRun, firstRun,
+                firstAchievement);
+    }
+
+    public void drawRecordsPage(final Screen screen,
+            final RecordsService service, final int tab, final RunOrder order,
+            final RunFilter filter, final PlayerFilter playerFilter,
+            final AchievementTrack achievementTrack, final int selectedRun,
+            final int firstRun, final int firstAchievement) {
         drawRecordsTabBar(screen, tab);
         drawKeyHelp(screen, screen.getHeight() / 6,
                 new int[] { MenuScreen.NONE, MenuScreen.BACK },
@@ -2531,7 +2556,8 @@ public final class DrawManager {
             drawRunList(screen, service.getRuns(order, filter, playerFilter),
                     order, filter, playerFilter, selectedRun, firstRun);
         else if (tab == PlayerRecordsScreen.TAB_ACHIEVEMENTS)
-            drawAchievementList(screen, service, firstAchievement);
+            drawAchievementList(screen, service, achievementTrack,
+                    firstAchievement);
         else
             drawRecordsStats(screen, service);
         backBufferGraphics.setColor(Color.GRAY);
@@ -2806,6 +2832,11 @@ public final class DrawManager {
     private String getPlayerFilterName(final PlayerFilter filter) {
         return LanguageManager.get("records.playerFilter."
                 + filter.name().toLowerCase(Locale.ROOT));
+    }
+
+    private String getAchievementTrackName(final AchievementTrack track) {
+        return LanguageManager.get("records.playerFilter."
+                + track.name().toLowerCase(Locale.ROOT));
     }
 
     private String getRunOrderName(final RunOrder order) {

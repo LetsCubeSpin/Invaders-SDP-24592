@@ -184,7 +184,8 @@ public final class Core {
 					RunSession runSession = new RunSession(UUID.randomUUID().toString(),
 							playerCount == 2 ? RunMode.CAMPAIGN_2P
 									: RunMode.CAMPAIGN);
-					recordsService.startRun(runSession.getRunId());
+					recordsService.startRun(runSession.getRunId(),
+							runSession.getMode());
 					do {
 						// Award one team life at the usual milestones, up to this mode's cap.
 						boolean bonusLife = gameState.getLevel()
@@ -274,7 +275,8 @@ public final class Core {
 					RunSession infiniteSession = new RunSession(UUID.randomUUID().toString(),
 							playerCount == 2 ? RunMode.INFINITE_2P
 									: RunMode.INFINITE);
-					recordsService.startRun(infiniteSession.getRunId());
+					recordsService.startRun(infiniteSession.getRunId(),
+							infiniteSession.getMode());
 					currentScreen = new InfiniteGameScreen(gameState, width, height,
 							FPS, infiniteSession, playerCount);
 					LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
@@ -369,7 +371,7 @@ public final class Core {
 
 		RunSession runSession = new RunSession(UUID.randomUUID().toString(),
 				RunMode.STORY);
-		recordsService.startRun(runSession.getRunId());
+		recordsService.startRun(runSession.getRunId(), runSession.getMode());
 
 		scenes.showOpening();
 		while (gameState.getLivesRemaining() > 0
