@@ -5,6 +5,7 @@ import java.util.List;
 
 import audio.AudioManager;
 import records.RecordsService;
+import records.PlayerFilter;
 import records.RunFilter;
 import records.RunOrder;
 import records.RunRecord;
@@ -23,14 +24,18 @@ public final class PlayerRecordsScreen extends MenuScreen {
     public static final int SORT_KEY = KeyEvent.VK_J;
     /** Key that switches the mode filter of the run list. */
     public static final int FILTER_KEY = KeyEvent.VK_K;
+    /** Key that switches the player-count filter of the run list. */
+    public static final int PLAYER_FILTER_KEY = KeyEvent.VK_P;
 
     public static final int SORT = -5;
     public static final int FILTER = -6;
+    public static final int PLAYER_FILTER = -7;
 
     private final RecordsService service;
     private int tab;
     private RunOrder order = RunOrder.SCORE;
     private RunFilter filter = RunFilter.ALL;
+    private PlayerFilter playerFilter = PlayerFilter.ALL;
     /** Index, from 0, of the selected run in the sorted, filtered list. */
     private int selectedRun;
     /** Index, from 0, of the first run shown in the list. */
@@ -56,8 +61,8 @@ public final class PlayerRecordsScreen extends MenuScreen {
         super.update();
         this.drawManager.initDrawing(this);
         this.drawManager.drawRecordsPage(this, this.service, this.tab,
-                this.order, this.filter, this.selectedRun, this.firstRun,
-                this.firstAchievement);
+                this.order, this.filter, this.playerFilter, this.selectedRun,
+                this.firstRun, this.firstAchievement);
         this.drawManager.completeDrawing(this);
         if (!menuReady()) return;
         int target = clicked != NONE ? clicked : hovered;
@@ -68,6 +73,7 @@ public final class PlayerRecordsScreen extends MenuScreen {
         }
         if (clicked == SORT) changeOrder();
         if (clicked == FILTER) changeFilter();
+        if (clicked == PLAYER_FILTER) changePlayerFilter();
         if (scroll != 0 && tab == TAB_RECORDS) changeRun(scroll);
         if (scroll != 0 && tab == TAB_ACHIEVEMENTS) scrollAchievements(scroll);
         if (backPressed || clicked == BACK || confirmPressed) {
@@ -90,6 +96,8 @@ public final class PlayerRecordsScreen extends MenuScreen {
                 changeOrder();
             else if (this.inputManager.isKeyDown(FILTER_KEY))
                 changeFilter();
+            else if (this.inputManager.isKeyDown(PLAYER_FILTER_KEY))
+                changePlayerFilter();
         } else if (this.tab == TAB_ACHIEVEMENTS) {
             if (this.inputManager.isKeyDown(KeyEvent.VK_UP))
                 scrollAchievements(-1);
@@ -125,7 +133,8 @@ public final class PlayerRecordsScreen extends MenuScreen {
      * scrolls the list so the selected run is shown.
      */
     private void changeRun(final int step) {
-        List<RunRecord> runs = this.service.getRuns(this.order, this.filter);
+        List<RunRecord> runs = this.service.getRuns(this.order, this.filter,
+                this.playerFilter);
         int selected = Math.max(0, Math.min(this.selectedRun + step, runs.size() - 1));
         if (selected == this.selectedRun)
             return;
@@ -148,6 +157,12 @@ public final class PlayerRecordsScreen extends MenuScreen {
     /** Switches to the next mode filter and selects the first run. */
     private void changeFilter() {
         this.filter = this.filter.next();
+        listChanged();
+    }
+
+    /** Switches to the next player-count filter and selects the first run. */
+    private void changePlayerFilter() {
+        this.playerFilter = this.playerFilter.next();
         listChanged();
     }
 

@@ -33,6 +33,12 @@ public enum RunFilter {
 
     /** @return whether the run is shown. */
     public boolean matches(final RunRecord run) {
-        return this.mode == null || run.getMode() == this.mode;
+        if (this.mode == null)
+            return true;
+        if (this.mode == RunMode.CAMPAIGN)
+            return run.getMode().isCampaign();
+        if (this.mode == RunMode.INFINITE)
+            return run.getMode().isInfinite();
+        return run.getMode() == this.mode;
     }
 }

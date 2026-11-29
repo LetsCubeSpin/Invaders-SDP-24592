@@ -329,11 +329,20 @@ public final class RecordsService {
      */
     public synchronized List<RunRecord> getRuns(final RunOrder order,
             final RunFilter filter) {
-        if (order == null || filter == null)
-            throw new IllegalArgumentException("order and filter must not be null.");
+        return getRuns(order, filter, PlayerFilter.ALL);
+    }
+
+    /**
+     * @return every completed run matching both filters, in the given order.
+     */
+    public synchronized List<RunRecord> getRuns(final RunOrder order,
+            final RunFilter filter, final PlayerFilter playerFilter) {
+        if (order == null || filter == null || playerFilter == null)
+            throw new IllegalArgumentException(
+                    "order and filters must not be null.");
         List<RunRecord> result = new ArrayList<RunRecord>();
         for (RunRecord record : this.records.values())
-            if (filter.matches(record))
+            if (filter.matches(record) && playerFilter.matches(record))
                 result.add(record);
         result.sort(order.comparator());
         return Collections.unmodifiableList(result);

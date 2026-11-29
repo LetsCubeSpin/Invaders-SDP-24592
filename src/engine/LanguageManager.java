@@ -241,6 +241,7 @@ public class LanguageManager {
                 "프로필 오류 - 게임 로그를 확인하세요");
         addText("records.sort", "Sort", "정렬");
         addText("records.mode", "Mode", "모드");
+        addText("records.players", "Players", "인원");
         addText("records.select", "Select", "선택");
         addText("records.unlocked", "unlocked", "개 해제");
         addText("records.achievementSummary", "%d/%d unlocked", "%d/%d개 해제");
@@ -250,17 +251,24 @@ public class LanguageManager {
         addText("records.back", "Return", "돌아가기");
         addText("records.sortHelp", "Sort", "정렬");
         addText("records.modeHelp", "Mode", "모드");
+        addText("records.playerFilterHelp", "Players", "인원");
         addText("records.order.score", "Score", "점수");
         addText("records.order.newest", "Newest", "최신순");
         addText("records.filter.all", "All", "전체");
         addText("records.filter.campaign", "Campaign", "캠페인");
         addText("records.filter.infinite", "Infinite", "무한 모드");
         addText("records.filter.story", "Story", "스토리");
+        addText("records.filter.campaign_2p", "2P Campaign", "캠페인 (2인)");
+        addText("records.filter.infinite_2p", "2P Infinite", "무한 모드 (2인)");
+        addText("records.playerFilter.all", "All", "전체");
+        addText("records.playerFilter.one_player", "1 player", "1인");
+        addText("records.playerFilter.two_players", "2 players", "2인");
         addText("records.column.score", "Score", "점수");
         addText("records.column.mode", "Mode", "모드");
         addText("records.column.date", "Date", "날짜");
         addText("records.noRuns", "No completed runs yet.", "완료한 게임 기록이 없습니다.");
-        addText("records.noFilteredRuns", "No %s runs yet.", "%s 게임 기록이 없습니다.");
+        addText("records.noFilteredRuns", "No %s %s runs yet.",
+                "%s / %s 게임 기록이 없습니다.");
         addText("records.runSummary", "%d pts  %d enemies  %s",
                 "%d점  적 %d기 격파  %s");
         addText("records.detail.mode", "Mode", "모드");

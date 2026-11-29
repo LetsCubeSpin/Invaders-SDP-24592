@@ -182,7 +182,8 @@ public final class Core {
 							0, 0);
 					// Game & score.
 					RunSession runSession = new RunSession(UUID.randomUUID().toString(),
-							RunMode.CAMPAIGN);
+							playerCount == 2 ? RunMode.CAMPAIGN_2P
+									: RunMode.CAMPAIGN);
 					recordsService.startRun(runSession.getRunId());
 					do {
 						// Award one team life at the usual milestones, up to this mode's cap.
@@ -271,7 +272,8 @@ public final class Core {
 				case 8:
 					// Infinite mode & score.
 					RunSession infiniteSession = new RunSession(UUID.randomUUID().toString(),
-							RunMode.INFINITE);
+							playerCount == 2 ? RunMode.INFINITE_2P
+									: RunMode.INFINITE);
 					recordsService.startRun(infiniteSession.getRunId());
 					currentScreen = new InfiniteGameScreen(gameState, width, height,
 							FPS, infiniteSession, playerCount);
