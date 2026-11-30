@@ -22,8 +22,9 @@ import story.Ending;
 /**
  * Versioned UTF-8 profile storage with validation, backup, and atomic replace.
  *
- * <p>Only version 2 is read and written; any other version is rejected like
- * invalid data. Every record stores its mode and play statistics.</p>
+ * <p>Version 3 is written; version 2 profiles are migrated when read. Other
+ * versions are rejected like invalid data. Every record stores its mode and
+ * play statistics.</p>
  *
  * <p>Each achievement entry is the unlock time of one tier. An entry
  * without a {@code tier} field is the first tier, the only one achievements
@@ -38,8 +39,10 @@ import story.Ending;
  * without them cleared no saved stages.</p>
  */
 public final class ProfileStore {
-    /** Version read and written by this class. */
-    private static final String VERSION = "2";
+    /** Version written by this class. */
+    private static final String VERSION = "3";
+    /** Version that stored achievement unlocks without a player track. */
+    private static final String PREVIOUS_VERSION = "2";
     private final Path file;
     private final Path backup;
     private String loadWarning;
@@ -121,21 +124,27 @@ public final class ProfileStore {
                 }
             }
         }
+        int unlockCount = 0;
+        for (AchievementTrack track : AchievementTrack.values())
+            unlockCount += snapshot.getUnlockTimes(track).size();
         properties.setProperty("achievement.count",
-                Integer.toString(snapshot.getUnlockTimes().size()));
+                Integer.toString(unlockCount));
         index = 0;
-        for (Map.Entry<String, Long> entry : snapshot.getUnlockTimes().entrySet()) {
-            String prefix = "achievement." + index++ + ".";
-            String key = entry.getKey();
-            int separator = key.indexOf('#');
-            // The first tier keeps the plain ID, as profiles saved before
-            // tiers existed store it.
-            properties.setProperty(prefix + "id",
-                    separator < 0 ? key : key.substring(0, separator));
-            if (separator >= 0)
-                properties.setProperty(prefix + "tier", key.substring(separator + 1));
-            properties.setProperty(prefix + "unlocked", Long.toString(entry.getValue()));
-        }
+        for (AchievementTrack track : AchievementTrack.values())
+            for (Map.Entry<String, Long> entry
+                    : snapshot.getUnlockTimes(track).entrySet()) {
+                String prefix = "achievement." + index++ + ".";
+                String key = entry.getKey();
+                int separator = key.indexOf('#');
+                properties.setProperty(prefix + "id",
+                        separator < 0 ? key : key.substring(0, separator));
+                if (separator >= 0)
+                    properties.setProperty(prefix + "tier",
+                            key.substring(separator + 1));
+                properties.setProperty(prefix + "track", track.name());
+                properties.setProperty(prefix + "unlocked",
+                        Long.toString(entry.getValue()));
+            }
         properties.setProperty("ending.count",
                 Integer.toString(snapshot.getSeenEndings().size()));
         index = 0;
@@ -200,7 +209,7 @@ public final class ProfileStore {
             throw new IOException("Profile contains invalid properties.", exception);
         }
         String version = properties.getProperty("version");
-        if (!VERSION.equals(version))
+        if (!VERSION.equals(version) && !PREVIOUS_VERSION.equals(version))
             throw new IOException("Unsupported profile version.");
         int recordCount = count(properties, "record.count", 100000);
         List<RunRecord> records = new ArrayList<RunRecord>();
@@ -225,7 +234,8 @@ public final class ProfileStore {
             }
         }
         int achievementCount = count(properties, "achievement.count", 100000);
-        Map<String, Long> unlocked = new LinkedHashMap<String, Long>();
+        Map<String, Long> onePlayerUnlocks = new LinkedHashMap<String, Long>();
+        Map<String, Long> twoPlayerUnlocks = new LinkedHashMap<String, Long>();
         for (int i = 0; i < achievementCount; i++) {
             String prefix = "achievement." + i + ".";
             String id = required(properties, prefix + "id");
@@ -242,10 +252,21 @@ public final class ProfileStore {
                 if (tier < 2 || tier > Achievement.MAX_TIERS)
                     throw new IOException("Invalid achievement tier.");
             }
+            AchievementTrack track = AchievementTrack.ONE_PLAYER;
+            String trackValue = properties.getProperty(prefix + "track");
+            if (trackValue != null) {
+                try {
+                    track = AchievementTrack.valueOf(trackValue.trim());
+                } catch (IllegalArgumentException exception) {
+                    throw new IOException("Invalid achievement track.", exception);
+                }
+            }
             // IDs this build does not define are kept rather than rejected,
             // so a profile shared with a build that has more achievements
             // still loads and keeps them.
             String key = Achievement.unlockKey(id, tier);
+            Map<String, Long> unlocked = track == AchievementTrack.ONE_PLAYER
+                    ? onePlayerUnlocks : twoPlayerUnlocks;
             if (unlocked.containsKey(key))
                 throw new IOException("Duplicate achievement unlock.");
             long time;
@@ -258,7 +279,8 @@ public final class ProfileStore {
                 throw new IOException("Invalid achievement time.");
             unlocked.put(key, Long.valueOf(time));
         }
-        return new ProfileSnapshot(records, unlocked, readEndings(properties));
+        return new ProfileSnapshot(records, onePlayerUnlocks, twoPlayerUnlocks,
+                readEndings(properties));
     }
 
     /** Reads the statistics a record stores. */
@@ -275,9 +297,8 @@ public final class ProfileStore {
     }
 
     /**
-     * Reads the stages a record cleared. Records saved before
-     * stage clears were stored have none, and the stage entries are extra
-     * keys that builds without them ignore, so the profile stays version 2.
+     * Reads the stages a record cleared. Profiles written before stage
+     * clears were stored have none; the field is optional in versions 2 and 3.
      */
     private static List<StageClear> readStages(final Properties properties,
             final String prefix) throws IOException {

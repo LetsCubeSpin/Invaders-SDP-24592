@@ -1,5 +1,7 @@
 package records;
 
+import campaign.CampaignStageData;
+
 /**
  * A value that achievements measure, counted for each completed run and,
  * for most values, for each cleared stage.
@@ -44,6 +46,8 @@ public enum Stat {
      * requirements can use it.
      */
     ENDINGS_SEEN(Source.PROFILE, true, false),
+    /** Distinct stages cleared in a 2-player Campaign run. */
+    CAMPAIGN_STAGES_CLEARED(Source.RECORD, false, false),
     /** 1 for a cleared stage; for stage achievements only. */
     STAGES_CLEARED(Source.STAGE, true, true);
 
@@ -114,6 +118,20 @@ public enum Stat {
         case ACTIVE_SECONDS: return Math.max(0, run.getActiveDurationMillis() / 1000);
         case SCORE: return Math.max(0, run.getScore());
         case HIGH_SCORES_BEATEN: return beatHighScore ? 1 : 0;
+        case CAMPAIGN_STAGES_CLEARED:
+            if (run.getMode() != RunMode.CAMPAIGN_2P)
+                return 0;
+            boolean[] cleared = new boolean[CampaignStageData.getTotalStages() + 1];
+            int count = 0;
+            for (StageClear stage : run.getStagesCleared()) {
+                int number = stage.getStage();
+                if (number <= CampaignStageData.getTotalStages()
+                        && !cleared[number]) {
+                    cleared[number] = true;
+                    count++;
+                }
+            }
+            return count;
         case STAGE_REACHED: return stats.getStageReached();
         case WAVES_REACHED: return stats.getWavesReached();
         case SHOTS_FIRED: return stats.getShotsFired();

@@ -88,16 +88,56 @@ class RunBrowsingTest {
     void eachModeFilterShowsOnlyItsModeAndAllShowsEveryRun() {
         RecordsService records = service();
         records.completeRun(run("campaign", RunMode.CAMPAIGN, 1, 1));
+        records.completeRun(run("campaign-2p", RunMode.CAMPAIGN_2P, 4, 4));
         records.completeRun(run("infinite", RunMode.INFINITE, 2, 2));
         records.completeRun(run("story", RunMode.STORY, 3, 3));
-        assertEquals(Arrays.asList("story", "infinite", "campaign"),
+        assertEquals(Arrays.asList("campaign-2p", "story", "infinite", "campaign"),
                 ids(records.getRuns(RunOrder.SCORE, RunFilter.ALL)));
-        assertEquals(Arrays.asList("campaign"),
+        assertEquals(Arrays.asList("campaign-2p", "campaign"),
                 ids(records.getRuns(RunOrder.SCORE, RunFilter.CAMPAIGN)));
         assertEquals(Arrays.asList("infinite"),
                 ids(records.getRuns(RunOrder.SCORE, RunFilter.INFINITE)));
         assertEquals(Arrays.asList("story"),
                 ids(records.getRuns(RunOrder.SCORE, RunFilter.STORY)));
+    }
+
+    @Test
+    void playerCountFilterCombinesWithGameModeFilter() {
+        RecordsService records = service();
+        records.completeRun(run("campaign-1p", RunMode.CAMPAIGN, 1, 1));
+        records.completeRun(run("campaign-2p", RunMode.CAMPAIGN_2P, 2, 2));
+        records.completeRun(run("infinite-1p", RunMode.INFINITE, 3, 3));
+        records.completeRun(run("infinite-2p", RunMode.INFINITE_2P, 4, 4));
+        records.completeRun(run("story", RunMode.STORY, 5, 5));
+
+        assertEquals(Arrays.asList("campaign-2p"),
+                ids(records.getRuns(RunOrder.SCORE, RunFilter.CAMPAIGN,
+                        PlayerFilter.TWO_PLAYERS)));
+        assertEquals(Arrays.asList("story", "infinite-1p", "campaign-1p"),
+                ids(records.getRuns(RunOrder.SCORE, RunFilter.ALL,
+                        PlayerFilter.ONE_PLAYER)));
+        assertEquals(Arrays.asList("infinite-2p"),
+                ids(records.getRuns(RunOrder.SCORE, RunFilter.INFINITE,
+                        PlayerFilter.TWO_PLAYERS)));
+        assertEquals(PlayerFilter.ONE_PLAYER, PlayerFilter.ALL.next());
+        assertEquals(PlayerFilter.TWO_PLAYERS, PlayerFilter.ONE_PLAYER.next());
+        assertEquals(PlayerFilter.ALL, PlayerFilter.TWO_PLAYERS.next());
+    }
+
+    @Test
+    void twoPlayerModesPersistAcrossRestart() {
+        RecordsService records = service();
+        records.completeRun(run("campaign-2p", RunMode.CAMPAIGN_2P, 1, 1));
+        records.completeRun(run("infinite-2p", RunMode.INFINITE_2P, 2, 2));
+        records.close();
+
+        RecordsService reloaded = service();
+        assertEquals(Arrays.asList("campaign-2p"),
+                ids(reloaded.getRuns(RunOrder.SCORE, RunFilter.CAMPAIGN,
+                        PlayerFilter.TWO_PLAYERS)));
+        assertEquals(Arrays.asList("infinite-2p"),
+                ids(reloaded.getRuns(RunOrder.SCORE, RunFilter.INFINITE,
+                        PlayerFilter.TWO_PLAYERS)));
     }
 
     @Test
@@ -124,6 +164,8 @@ class RunBrowsingTest {
                 () -> records.getRuns(null, RunFilter.ALL));
         assertThrows(IllegalArgumentException.class,
                 () -> records.getRuns(RunOrder.SCORE, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> records.getRuns(RunOrder.SCORE, RunFilter.ALL, null));
     }
 
     @Test
@@ -162,6 +204,30 @@ class RunBrowsingTest {
         assertEquals(6, stats.getItemsUsed());
         assertEquals(2, stats.getStagesCleared());
         assertEquals(1, stats.getEndingsSeen());
+    }
+
+    @Test
+    void recordsPageStatsExcludeTwoPlayerRunsWithoutChangingOverallStats() {
+        RecordsService records = service();
+        records.completeRun(new RunRecord("solo", RunMode.CAMPAIGN, 100, 8,
+                30000, 1, new RunStats(2, 4, 20, 10, 1, 1, 2),
+                Arrays.asList(new StageClear(1, 8, 2, 20, 10, 1, 1, 2, 30))));
+        records.completeRun(new RunRecord("co-op", RunMode.CAMPAIGN_2P, 900, 80,
+                90000, 2, new RunStats(5, 12, 100, 75, 4, 3, 6)));
+
+        assertEquals(1, records.getSinglePlayerRecordCount());
+        assertEquals(100, records.getSinglePlayerHighestScore());
+        assertEquals(8, records.getSinglePlayerMostEnemiesDefeated());
+        assertEquals(30000, records.getSinglePlayerLongestSurvivalMillis());
+        CumulativeStats singlePlayer = records.getSinglePlayerCumulativeStats();
+        assertEquals(1, singlePlayer.getRunsCompleted());
+        assertEquals(8, singlePlayer.getEnemiesDefeated());
+        assertEquals(20, singlePlayer.getShotsFired());
+        assertEquals(10, singlePlayer.getHits());
+        assertEquals(1, singlePlayer.getStagesCleared());
+
+        assertEquals(2, records.getCumulativeStats().getRunsCompleted());
+        assertEquals(88, records.getCumulativeStats().getEnemiesDefeated());
     }
 
     @Test

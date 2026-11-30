@@ -2,8 +2,10 @@ package records;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 
+import campaign.CampaignStageData;
 import story.Ending;
 
 /**
@@ -72,10 +74,12 @@ public final class Achievement {
 
     public static final Achievement FIRST_RUN = add(define("first_run",
             "First Flight", "Complete your first run.")
-            .total(Stat.RUNS_COMPLETED, 1));
+            .total(Stat.RUNS_COMPLETED, 1)
+            .withoutTrack(AchievementTrack.TWO_PLAYERS));
     public static final Achievement FIRST_ENEMY = add(define("first_enemy",
             "First Contact", "Defeat your first enemy.")
-            .run(Stat.ENEMIES_DEFEATED, 1));
+            .run(Stat.ENEMIES_DEFEATED, 1)
+            .withoutTrack(AchievementTrack.TWO_PLAYERS));
     public static final Achievement TWENTY_ENEMIES = add(define("twenty_enemies",
             "Ace Pilot", "Defeat {target} enemies in one run.")
             .run(Stat.ENEMIES_DEFEATED, 20));
@@ -88,7 +92,13 @@ public final class Achievement {
     /** Unlocked when a story run reaches the last ending not seen yet. */
     public static final Achievement ALL_ENDINGS = add(define("all_endings",
             "Every Ending", "See all four story endings.")
-            .total(Stat.ENDINGS_SEEN, Ending.values().length));
+            .total(Stat.ENDINGS_SEEN, Ending.values().length)
+            .withoutTrack(AchievementTrack.TWO_PLAYERS));
+    public static final Achievement BETTER_TOGETHER = add(define("better_together_campaign",
+            "Better Together", "Clear all {target} Campaign stages in 2-player mode.")
+            .run(Stat.CAMPAIGN_STAGES_CLEARED,
+                    CampaignStageData.getTotalStages())
+            .withoutTrack(AchievementTrack.ONE_PLAYER));
     /** Tiers: enemies defeated over every completed run. */
     public static final Achievement EXTERMINATOR = add(define("exterminator",
             "Exterminator", "Defeat {target} enemies in total.")
@@ -103,7 +113,8 @@ public final class Achievement {
             "Untouchable", "Clear a stage without losing a life.")
             .stage(Stat.STAGES_CLEARED, 1)
             .atMost(Stat.TIMES_HIT, 0)
-            .hidden());
+            .hidden()
+            .withoutTrack(AchievementTrack.TWO_PLAYERS));
     /** Tiers over every cleared stage of completed runs, with a requirement. */
     public static final Achievement CLEAN_SWEEP = add(define("clean_sweep",
             "Clean Sweep", "Clear {target} stages without losing a life.")
@@ -118,6 +129,7 @@ public final class Achievement {
     private final boolean hidden;
     private final long[] targets;
     private final List<Requirement> requirements;
+    private final EnumSet<AchievementTrack> tracks;
 
     private Achievement(final Builder builder) {
         this.id = builder.id;
@@ -129,6 +141,7 @@ public final class Achievement {
         this.targets = builder.targets.clone();
         this.requirements = Collections.unmodifiableList(
                 new ArrayList<Requirement>(builder.requirements));
+        this.tracks = builder.tracks.clone();
     }
 
     /**
@@ -164,6 +177,24 @@ public final class Achievement {
     /** @return every defined achievement, in display order. */
     public static List<Achievement> values() {
         return Collections.unmodifiableList(ALL);
+    }
+
+    /** @return achievements available in the given track, in display order. */
+    public static List<Achievement> valuesFor(final AchievementTrack track) {
+        if (track == null)
+            throw new IllegalArgumentException("track must not be null.");
+        List<Achievement> result = new ArrayList<Achievement>();
+        for (Achievement achievement : ALL)
+            if (achievement.isAvailableOn(track))
+                result.add(achievement);
+        return Collections.unmodifiableList(result);
+    }
+
+    /** @return whether this achievement is available in the given track. */
+    public boolean isAvailableOn(final AchievementTrack track) {
+        if (track == null)
+            throw new IllegalArgumentException("track must not be null.");
+        return this.tracks.contains(track);
     }
 
     /** @return the defined achievement with this ID, or null. */
@@ -319,6 +350,8 @@ public final class Achievement {
         private long[] targets;
         private boolean hidden;
         private final List<Requirement> requirements = new ArrayList<Requirement>();
+        private final EnumSet<AchievementTrack> tracks =
+                EnumSet.allOf(AchievementTrack.class);
 
         private Builder(final String id, final String name, final String condition) {
             this.id = id;
@@ -398,6 +431,13 @@ public final class Achievement {
         /** Shows the name and condition as "???" until the first tier unlocks. */
         Builder hidden() {
             this.hidden = true;
+            return this;
+        }
+
+        Builder withoutTrack(final AchievementTrack track) {
+            if (track == null)
+                throw new IllegalArgumentException("track must not be null.");
+            this.tracks.remove(track);
             return this;
         }
 

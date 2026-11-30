@@ -29,6 +29,7 @@ import hud.FloatingScoreHud;
 import hud.AchievementToast;
 import hud.ItemStatus;
 import records.AchievementStatus;
+import records.AchievementTrack;
 import records.AchievementUnlock;
 import records.Achievement;
 import records.RecordsService;
@@ -37,6 +38,7 @@ import records.RunRecordFormatter;
 import records.CumulativeStats;
 import records.RunFilter;
 import records.RunOrder;
+import records.PlayerFilter;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
@@ -2199,7 +2201,14 @@ public final class DrawManager {
      */
     public void drawAchievementList(final Screen screen, final RecordsService service,
             final int firstShown) {
-        List<AchievementStatus> statuses = service.getAchievementStatuses();
+        drawAchievementList(screen, service, AchievementTrack.ONE_PLAYER,
+                firstShown);
+    }
+
+    public void drawAchievementList(final Screen screen,
+            final RecordsService service, final AchievementTrack track,
+            final int firstShown) {
+        List<AchievementStatus> statuses = service.getAchievementStatuses(track);
         int perPage = getAchievementsPerPage(screen);
         int first = Math.max(0, Math.min(firstShown, statuses.size() - perPage));
         int unlocked = 0;
@@ -2210,11 +2219,18 @@ public final class DrawManager {
         String summary = String.format(Locale.ROOT,
                 LanguageManager.get("records.achievementSummary"),
                 unlocked, statuses.size());
+        summary += "   " + LanguageManager.get("records.players") + ": "
+                + getAchievementTrackName(track);
         if (statuses.size() > perPage)
             summary += "   " + String.format(Locale.ROOT,
                     LanguageManager.get("records.achievementScroll"), first + 1,
                     Math.min(statuses.size(), first + perPage));
-        drawCenteredRegularString(screen, summary, getRecordsPageTop(screen));
+        int top = getRecordsPageTop(screen);
+        drawCenteredRegularString(screen, summary, top);
+        drawKeyHelp(screen, top + fontRegularMetrics.getHeight(),
+                new int[] { PlayerRecordsScreen.PLAYER_FILTER, MenuScreen.NONE },
+                "P", LanguageManager.get("records.playerFilterHelp"),
+                "Up/Down", LanguageManager.get("records.select"));
         int y = achievementListTop(screen);
         for (int i = first; i < Math.min(statuses.size(), first + perPage); i++) {
             drawAchievementRow(screen, statuses.get(i), y);
@@ -2511,16 +2527,37 @@ public final class DrawManager {
             final RecordsService service, final int tab, final RunOrder order,
             final RunFilter filter, final int selectedRun, final int firstRun,
             final int firstAchievement) {
+        drawRecordsPage(screen, service, tab, order, filter, PlayerFilter.ALL,
+                selectedRun, firstRun, firstAchievement);
+    }
+
+    /** Draws the records page with mode and player-count filters. */
+    public void drawRecordsPage(final Screen screen,
+            final RecordsService service, final int tab, final RunOrder order,
+            final RunFilter filter, final PlayerFilter playerFilter,
+            final int selectedRun, final int firstRun,
+            final int firstAchievement) {
+        drawRecordsPage(screen, service, tab, order, filter, playerFilter,
+                AchievementTrack.ONE_PLAYER, selectedRun, firstRun,
+                firstAchievement);
+    }
+
+    public void drawRecordsPage(final Screen screen,
+            final RecordsService service, final int tab, final RunOrder order,
+            final RunFilter filter, final PlayerFilter playerFilter,
+            final AchievementTrack achievementTrack, final int selectedRun,
+            final int firstRun, final int firstAchievement) {
         drawRecordsTabBar(screen, tab);
         drawKeyHelp(screen, screen.getHeight() / 6,
                 new int[] { MenuScreen.NONE, MenuScreen.BACK },
                 "Left/Right", LanguageManager.get("records.changeTab"),
                 "Esc/Space", LanguageManager.get("records.back"));
         if (tab == PlayerRecordsScreen.TAB_RECORDS)
-            drawRunList(screen, service.getRuns(order, filter), order, filter,
-                    selectedRun, firstRun);
+            drawRunList(screen, service.getRuns(order, filter, playerFilter),
+                    order, filter, playerFilter, selectedRun, firstRun);
         else if (tab == PlayerRecordsScreen.TAB_ACHIEVEMENTS)
-            drawAchievementList(screen, service, firstAchievement);
+            drawAchievementList(screen, service, achievementTrack,
+                    firstAchievement);
         else
             drawRecordsStats(screen, service);
         backBufferGraphics.setColor(Color.GRAY);
@@ -2683,7 +2720,8 @@ public final class DrawManager {
      * details of the selected one.
      */
     private void drawRunList(final Screen screen, final List<RunRecord> runs,
-            final RunOrder order, final RunFilter filter, final int selectedRun,
+            final RunOrder order, final RunFilter filter,
+            final PlayerFilter playerFilter, final int selectedRun,
             final int firstRun) {
         int line = fontRegularMetrics.getHeight();
         int y = getRecordsPageTop(screen);
@@ -2691,23 +2729,29 @@ public final class DrawManager {
         String sortAndMode = LanguageManager.get("records.sort") + ": "
                 + getRunOrderName(order) + "   "
                 + LanguageManager.get("records.mode") + ": "
-                + getRunFilterName(filter);
+                + getRunFilterName(filter) + "   "
+                + LanguageManager.get("records.players") + ": "
+                + getPlayerFilterName(playerFilter);
         if (runs.isEmpty())
             drawCenteredSegments(screen, y, Color.WHITE, sortAndMode);
         else
             drawCenteredSegments(screen, y, Color.WHITE, sortAndMode,
                     Color.GRAY, "   " + (selected + 1) + "/" + runs.size());
         drawKeyHelp(screen, y + line, new int[] { PlayerRecordsScreen.SORT,
-                PlayerRecordsScreen.FILTER, MenuScreen.NONE },
+                PlayerRecordsScreen.FILTER, PlayerRecordsScreen.PLAYER_FILTER,
+                MenuScreen.NONE },
                 "J", LanguageManager.get("records.sortHelp"),
                 "K", LanguageManager.get("records.modeHelp"),
+                "P", LanguageManager.get("records.playerFilterHelp"),
                 "Up/Down", LanguageManager.get("records.select"));
         if (runs.isEmpty()) {
             backBufferGraphics.setColor(Color.GRAY);
             String message = filter == RunFilter.ALL
+                    && playerFilter == PlayerFilter.ALL
                     ? LanguageManager.get("records.noRuns")
                     : String.format(LanguageManager.get("records.noFilteredRuns"),
-                            getRunFilterName(filter));
+                            getRunFilterName(filter),
+                            getPlayerFilterName(playerFilter));
             drawCenteredRegularString(screen, message, y + line * 3);
             return;
         }
@@ -2785,6 +2829,16 @@ public final class DrawManager {
         return LanguageManager.get("records.filter." + filter.name().toLowerCase(Locale.ROOT));
     }
 
+    private String getPlayerFilterName(final PlayerFilter filter) {
+        return LanguageManager.get("records.playerFilter."
+                + filter.name().toLowerCase(Locale.ROOT));
+    }
+
+    private String getAchievementTrackName(final AchievementTrack track) {
+        return LanguageManager.get("records.playerFilter."
+                + track.name().toLowerCase(Locale.ROOT));
+    }
+
     private String getRunOrderName(final RunOrder order) {
         return LanguageManager.get("records.order." + order.name().toLowerCase(Locale.ROOT));
     }
@@ -2814,21 +2868,22 @@ public final class DrawManager {
         int left = screen.getWidth() * 16 / 100;
         int right = screen.getWidth() * 84 / 100;
         backBufferGraphics.setColor(Color.WHITE);
-        if (service.getRecordCount() == 0) {
+        if (service.getSinglePlayerRecordCount() == 0) {
             drawCenteredRegularString(screen, LanguageManager.get("records.noRuns"), y + line);
             y += line * 2;
         } else {
             drawLabelValue(LanguageManager.get("records.highestScore"),
-                    Integer.toString(service.getHighestScore()),
+                    Integer.toString(service.getSinglePlayerHighestScore()),
                     left, right, y + line);
             drawLabelValue(LanguageManager.get("records.mostEnemies"),
-                    Integer.toString(service.getMostEnemiesDefeated()),
+                    Integer.toString(service.getSinglePlayerMostEnemiesDefeated()),
                     left, right, y + line * 2);
             drawLabelValue(LanguageManager.get("records.longestSurvival"),
-                    formatPlayTime(service.getLongestSurvivalMillis()), left, right, y + line * 3);
+                    formatPlayTime(service.getSinglePlayerLongestSurvivalMillis()),
+                    left, right, y + line * 3);
             y += line * 4;
         }
-        CumulativeStats stats = service.getCumulativeStats();
+        CumulativeStats stats = service.getSinglePlayerCumulativeStats();
         String[][] totals = {
                 { LanguageManager.get("records.completedRuns"),
                         Integer.toString(stats.getRunsCompleted()) },
