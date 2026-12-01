@@ -56,7 +56,6 @@ import story.StoryStage;
 import story.StoryScript;
 import story.StorySpeaker;
 import story.StoryStageData;
-import event.BulletHitEvent;
 import story.Typewriter;
 import event.DefeatedEnemyType;
 import event.EnemyDefeatedEvent;
@@ -67,7 +66,6 @@ import event.ItemUsedEvent;
 import event.LevelCompletedEvent;
 import event.PlayerHitEvent;
 import event.PlayerHitSource;
-import event.ShotFiredEvent;
 import event.UsedItemType;
 import java.util.Map;
 import java.util.IdentityHashMap;
@@ -284,7 +282,8 @@ public class GameScreen extends Screen {
     private RecordsService recordsService;
     /** Where the status strip is free after the item icons, for the achievement notice. */
     private int statusStripFreeFrom;
-    private final GameplayEventPublisher recordsEvents = new GameplayEventPublisher();
+    private final GameplayEventRecorder eventRecorder;
+    private final GameplayEventPublisher recordsEvents;
     private final Map<EnemyShip,String> defeatIds = new IdentityHashMap<EnemyShip,String>();
     /** Separates the enemy type from the random part of a defeat ID. */
     static final String DEFEAT_ID_SEPARATOR = ":";
@@ -487,17 +486,10 @@ public class GameScreen extends Screen {
 		this.playerCount = playerCount;
 
 		this.runSession = runSession;
-		if (runSession != null)
-			runSession.listenTo(this.recordsEvents);
 		this.recordsService = Core.getRecordsService();
-		this.recordsEvents.subscribe(EnemyDefeatedEvent.class,
-				new GameplayEventListener<EnemyDefeatedEvent>() {
-			public void onEvent(final EnemyDefeatedEvent event) {
-				if (recordsService != null)
-					recordsService.enemyDefeated(event.getRunId(),
-							event.getEventId());
-			}
-		});
+		this.eventRecorder = new GameplayEventRecorder(() -> this.runSession,
+				this.recordsService);
+		this.recordsEvents = this.eventRecorder.getEvents();
 		// The session keeps the cleared stage with the run, and stage
 		// achievements are checked against it at once.
 		this.recordsEvents.subscribe(LevelCompletedEvent.class,
@@ -2374,32 +2366,26 @@ public class GameScreen extends Screen {
      */
 
     /** Kind that groups the shot IDs. */
-    static final String SHOT_ID_KIND = "SHOT";
+    static final String SHOT_ID_KIND = GameplayEventRecorder.SHOT_ID_KIND;
 
     /** Sends the bullets fired this frame, if any, for accuracy statistics. */
     private void publishShotFired(final int bulletCount) {
-        if (bulletCount <= 0 || this.runSession == null) return;
-        this.recordsEvents.publish(new ShotFiredEvent(this.runSession.getRunId(),
-                GameplayEventIds.newId(SHOT_ID_KIND), bulletCount));
+        this.eventRecorder.publishShotFired(bulletCount);
     }
 
     /** Kind that groups the bullet hit IDs. */
-    static final String BULLET_HIT_ID_KIND = "BULLET_HIT";
+    static final String BULLET_HIT_ID_KIND =
+            GameplayEventRecorder.BULLET_HIT_ID_KIND;
 
     /** Sends one player bullet hitting an enemy ship, for accuracy statistics. */
     private void publishBulletHit() {
-        if (this.runSession == null) return;
-        this.recordsEvents.publish(new BulletHitEvent(this.runSession.getRunId(),
-                GameplayEventIds.newId(BULLET_HIT_ID_KIND)));
+        this.eventRecorder.publishBulletHit();
     }
 
     /** Sends a hit that cost the player lives; shielded hits never get here. */
     private void publishPlayerHit(final PlayerHitSource source,
             final int livesLost, final int livesRemaining) {
-        if (livesLost <= 0 || this.runSession == null) return;
-        this.recordsEvents.publish(new PlayerHitEvent(this.runSession.getRunId(),
-                GameplayEventIds.newId(source.name()), source, livesLost,
-                livesRemaining));
+        this.eventRecorder.publishPlayerHit(source, livesLost, livesRemaining);
     }
 
     /** Sends one use of an item. */
@@ -2439,9 +2425,13 @@ public class GameScreen extends Screen {
      *
      * @return Shared gameplay event publisher.
      */
-    public GameplayEventPublisher getGameplayEvents() { return this.recordsEvents; }
+    public GameplayEventPublisher getGameplayEvents() {
+        return this.eventRecorder.getEvents();
+    }
 
-    public String getActiveRunId() { return this.runSession == null ? null : this.runSession.getRunId(); }
+    public String getActiveRunId() {
+        return this.eventRecorder.getActiveRunId();
+    }
 
     /** Keep the extra movement inside the existing playfield borders. */
     private void clampShipPosition() {

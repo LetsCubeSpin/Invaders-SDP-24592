@@ -19,14 +19,10 @@ import entity.BossBullet;
 import records.RunSession;
 import hud.AchievementToast;
 import records.RecordsService;
-import event.BulletHitEvent;
 import event.EnemyDefeatedEvent;
 import event.GameplayEventIds;
-import event.GameplayEventListener;
 import event.GameplayEventPublisher;
-import event.PlayerHitEvent;
 import event.PlayerHitSource;
-import event.ShotFiredEvent;
 import java.util.Map;
 import java.util.IdentityHashMap;
 import java.util.UUID;
@@ -102,7 +98,8 @@ public class InfiniteGameScreen extends Screen {
 	private RunSession runSession;
 	private boolean abandoned;
 	private RecordsService recordsService;
-	private final GameplayEventPublisher recordsEvents = new GameplayEventPublisher();
+	private final GameplayEventRecorder eventRecorder;
+	private final GameplayEventPublisher recordsEvents;
 	private final Map<Entity,String> defeatIds = new IdentityHashMap<Entity,String>();
 	private ParticleSystem particleSystem;
 	private long gameStartTime;
@@ -125,17 +122,11 @@ public class InfiniteGameScreen extends Screen {
 		if (playerCount != 1 && playerCount != 2)
 			throw new IllegalArgumentException("Player count must be 1 or 2.");
 		this.runSession = runSession;
-		if (runSession != null)
-			runSession.listenTo(this.recordsEvents);
 		this.playerCount = playerCount;
 		this.recordsService = Core.getRecordsService();
-		this.recordsEvents.subscribe(EnemyDefeatedEvent.class,
-				new GameplayEventListener<EnemyDefeatedEvent>() {
-			public void onEvent(final EnemyDefeatedEvent event) {
-				if (recordsService != null)
-					recordsService.enemyDefeated(event.getRunId(), event.getEventId());
-			}
-		});
+		this.eventRecorder = new GameplayEventRecorder(() -> this.runSession,
+				this.recordsService);
+		this.recordsEvents = this.eventRecorder.getEvents();
 
 		this.score = gameState.getScore();
 		// 2P runs share at most two lives; 1P keeps the existing run value.
@@ -761,16 +752,12 @@ public class InfiniteGameScreen extends Screen {
 
 	/** Sends the bullets fired this frame, if any, for accuracy statistics. */
 	private void publishShotFired(final int bulletCount) {
-		if (bulletCount <= 0 || this.runSession == null) return;
-		this.recordsEvents.publish(new ShotFiredEvent(this.runSession.getRunId(),
-				GameplayEventIds.newId(GameScreen.SHOT_ID_KIND), bulletCount));
+		this.eventRecorder.publishShotFired(bulletCount);
 	}
 
 	/** Sends one player bullet hitting an enemy, for accuracy statistics. */
 	private void publishBulletHit() {
-		if (this.runSession == null) return;
-		this.recordsEvents.publish(new BulletHitEvent(this.runSession.getRunId(),
-				GameplayEventIds.newId(GameScreen.BULLET_HIT_ID_KIND)));
+		this.eventRecorder.publishBulletHit();
 	}
 
 	/**
@@ -778,9 +765,8 @@ public class InfiniteGameScreen extends Screen {
 	 * given once, at the one place each hit is accepted.
 	 */
 	private void publishPlayerHit(final PlayerHitSource source, final int damage) {
-		if (this.runSession == null) return;
-		this.recordsEvents.publish(new PlayerHitEvent(this.runSession.getRunId(),
-				GameplayEventIds.newId(source.name()), source, damage, Math.max(0, this.lives)));
+		this.eventRecorder.publishPlayerHit(source, damage,
+				Math.max(0, this.lives));
 	}
 
 	private void recordEnemyDefeat(final Entity enemy) {
@@ -790,7 +776,11 @@ public class InfiniteGameScreen extends Screen {
 		this.recordsEvents.publish(new EnemyDefeatedEvent(this.runSession.getRunId(),id));
 	}
 
-	public GameplayEventPublisher getGameplayEvents() { return this.recordsEvents; }
+	public GameplayEventPublisher getGameplayEvents() {
+		return this.eventRecorder.getEvents();
+	}
 
-	public String getActiveRunId() { return this.runSession == null ? null : this.runSession.getRunId(); }
+	public String getActiveRunId() {
+		return this.eventRecorder.getActiveRunId();
+	}
 }
