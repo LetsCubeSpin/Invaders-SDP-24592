@@ -3327,7 +3327,7 @@ public final class DrawManager {
         drawCenteredRegularString(screen, String.format(Locale.ROOT,
                 LanguageManager.get("timeAttack.score"), score), 270);
         drawResultActions(screen, screen.getHeight() - 70, true);
-        drawMenuHint(screen, LanguageManager.get("timeAttack.controls"));
+
     }
 
     public void drawGameModeMenu(final Screen screen, final int option) {
