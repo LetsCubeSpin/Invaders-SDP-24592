@@ -849,7 +849,7 @@ public final class DrawManager {
             final boolean isNewRecord, final boolean gameCleared) {
         String gameOverString = LanguageManager.get(gameCleared
                 ? "screen.gameClear" : "screen.gameOver");
-        String continueOrExitString = LanguageManager.get("screen.continueExit");
+
 
         int gameOverY;
 
@@ -867,7 +867,7 @@ public final class DrawManager {
         else
             backBufferGraphics.setColor(Color.GRAY);
         drawResultActions(screen, screen.getHeight() / 2 + fontRegularMetrics.getHeight() * 10, acceptsInput);
-        drawMenuHint(screen, continueOrExitString);
+
     }
 
     /**
@@ -1142,7 +1142,7 @@ public final class DrawManager {
         drawTypedText(text, visibleChars, x, screen.getHeight() / 5, width);
         if (screen instanceof MenuScreen menu) menu.menuTarget(MenuScreen.NEXT, 0, 0, screen.getWidth(), screen.getHeight());
         backBufferGraphics.setColor(done ? Color.WHITE : Color.GRAY);
-        drawCenteredRegularString(screen, done ? "Space or click to continue" : "Space or click to skip text",
+        drawCenteredRegularString(screen, done ? LanguageManager.get("story.narration.done") : LanguageManager.get("story.narration.notdone"),
                 screen.getHeight() - 30);
     }
 
@@ -2369,8 +2369,8 @@ public final class DrawManager {
         backBufferGraphics.setColor(acceptsInput ? Color.GREEN : Color.GRAY);
         drawResultActions(screen, screen.getHeight() - spacing, acceptsInput);
         backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, LanguageManager.get("result.controls"),
-                screen.getHeight() - spacing * 2);
+        /*drawCenteredRegularString(screen, LanguageManager.get("result.controls"),
+                screen.getHeight() - spacing * 2);*/
     }
 
     /**
@@ -3351,7 +3351,7 @@ public final class DrawManager {
             drawMenuAction(screen, i, labels[i], screen.getWidth() / 2,
                     screen.getHeight() / 3 + 60 + i * 40, i == option, true);
         }
-        drawMenuHint(screen, "Arrows + Enter / Point + Click");
+        drawMenuHint(screen, LanguageManager.get("mode.instruction"));
     }
 
     // 2P 선택 화면을 위한 메인 메서드 추가
@@ -3372,6 +3372,6 @@ public final class DrawManager {
             drawMenuAction(screen, i, labels[i], screen.getWidth() / 2,
                     screen.getHeight() / 3 + 60 + i * 40, i == option, true);
         }
-        drawMenuHint(screen, "Arrows + Enter / Point + Click");
+        drawMenuHint(screen, LanguageManager.get("mode.instruction"));
     }
 }

@@ -503,7 +503,7 @@ public class InfiniteGameScreen extends Screen {
 		}
 
 		drawManager.drawScore(this, this.score);
-		drawManager.drawCenteredRegularString(this, "Wave " + this.wave, 25);
+		drawManager.drawCenteredRegularString(this, LanguageManager.get("hud.wave") + this.wave, 25);
 		if (this.bossManager != null)
 			drawManager.drawBossHealthBar(this, this.bossManager.getHudInfo());
 		drawManager.drawLives(this, this.lives, this.maxLives);
