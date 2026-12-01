@@ -101,35 +101,41 @@ public final class StoryScript {
     }
 
     /**
-     * @param firstChoice
-     *            Answer to the first question, 0 or 1.
-     * @return Name of the boss of stage 3 that this answer leads to, in the
-     *         selected language.
+     * @param boss
+     *            The boss: 0 for ARGUS, 1 for NOX, 2 for VESPERA, 3 for
+     *            OBELISK.
+     * @return Name of the boss in the selected language.
      */
-    public static String bossName(final int firstChoice) {
-        return LanguageManager.get(
-                "story.boss." + checkChoice(firstChoice) + ".name");
+    public static String bossName(final int boss) {
+        return LanguageManager.get("story.boss." + checkBoss(boss) + ".name");
     }
 
     /**
      * @param stage
      *            Story stage, starting at 1.
-     * @param firstChoice
-     *            Answer to the first question, 0 or 1.
+     * @param boss
+     *            The boss that speaks: 0 for ARGUS, 1 for NOX, 2 for VESPERA,
+     *            3 for OBELISK.
      * @return What the boss says when it appears at the start of the stage,
-     *         in two lines that fit the dialogue box, or null when the stage
-     *         has no boss line. Only the boss of stage 3 speaks so far.
+     *         in two lines that fit the dialogue box, or null when the boss
+     *         does not speak on the stage. ARGUS and NOX speak at stage 3 and
+     *         again, enhanced, at stage 7; VESPERA and OBELISK speak at
+     *         stage 7.
      */
-    public static String bossIntroLine(final int stage, final int firstChoice) {
-        checkChoice(firstChoice);
-        return stage == StoryProgress.MID_BOSS_STAGE
-                ? LanguageManager.get("story.boss." + firstChoice + ".line")
-                : null;
+    public static String bossIntroLine(final int stage, final int boss) {
+        checkBoss(boss);
+        boolean firstTwo = boss <= 1;
+        if (stage == StoryProgress.MID_BOSS_STAGE && firstTwo)
+            return LanguageManager.get("story.boss." + boss + ".line");
+        if (stage == StoryProgress.FINAL_BOSS_STAGE)
+            return LanguageManager.get("story.boss." + boss
+                    + (firstTwo ? ".line.enhanced" : ".line"));
+        return null;
     }
 
-    private static int checkChoice(final int choice) {
-        if (choice != 0 && choice != 1)
-            throw new IllegalArgumentException("firstChoice must be 0 or 1.");
-        return choice;
+    private static int checkBoss(final int boss) {
+        if (boss < 0 || boss > 3)
+            throw new IllegalArgumentException("boss must be 0 to 3.");
+        return boss;
     }
 }

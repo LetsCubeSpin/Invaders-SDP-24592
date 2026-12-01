@@ -231,10 +231,24 @@ public class LanguageManager {
         addText("story.boss.0.line",
                 "A worm of a puny planet...\nAnd you made it this far.",
                 "하찮은 행성의 벌레가…\n여기까지 오다니.");
+        addText("story.boss.0.line.enhanced",
+                "You killed me once, worm.\nI came back stronger.",
+                "나를 쓰러뜨렸지, 벌레.\n더 강해져서 돌아왔다.");
         addText("story.boss.1.name", "NOX", "녹스");
         addText("story.boss.1.line",
                 "There are no survivors.\nI will leave none alive.",
                 "생존자는 없다.\n남겨두지 않는다.");
+        addText("story.boss.1.line.enhanced",
+                "You slipped away once.\nNot this time.",
+                "한 번은 놓쳤다.\n이번엔 놓치지 않는다.");
+        addText("story.boss.2.name", "VESPERA", "베스페라");
+        addText("story.boss.2.line",
+                "That core is ours.\nGive it back, human.",
+                "그 코어는 우리 것이다.\n돌려놓아라, 인간.");
+        addText("story.boss.3.name", "OBELISK", "오벨리스크");
+        addText("story.boss.3.line",
+                "You walked into our nest.\nYou will not leave.",
+                "제 발로 둥지에 왔군.\n살아서 못 나간다.");
         addText("story.question.rescue.escort.title", "ESCORT", "호위");
         addText("story.question.rescue.escort.detail", "Guard the flight home",
                 "귀환 비행을 호위하기");

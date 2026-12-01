@@ -154,6 +154,52 @@ class StoryBossDialogueTest {
     }
 
     @Test
+    void argusAndNoxComeBackEnhancedAtStageSevenOnTheirRoutes() throws Exception {
+        // Destroy the core ends with ARGUS, escort the survivors with NOX.
+        for (StoryRoute route : new StoryRoute[] {StoryRoute.HUMAN_VICTORY, StoryRoute.HOMECOMING}) {
+            GameScreen screen = stage(StoryProgress.FINAL_BOSS_STAGE, route);
+            assertTrue(screen.isStoryIntroHolding(), route + " waits for the line");
+            screen.updateStoryIntro(false, System.currentTimeMillis());
+            BufferedImage image = draw(screen);
+            assertTrue(greenInRow(image, DIALOGUE_TOP, LEFT, LEFT + 159) > 100,
+                    route + ": portrait border");
+            assertTrue(greenInRow(image, DIALOGUE_TOP, LEFT + 175, 442) > 200,
+                    route + ": text box border");
+            assertTrue(greenInRow(image, PILOT_TOP, LEFT, 442) < 20,
+                    route + ": no dialogue below the banner");
+
+            // The boss is the same as at stage 3, but its portrait is enhanced.
+            BufferedImage before = draw(stage(StoryProgress.MID_BOSS_STAGE, route));
+            int[] a = before.getRGB(LEFT, DIALOGUE_TOP, 160, 160, null, 0, 160);
+            int[] b = image.getRGB(LEFT, DIALOGUE_TOP, 160, 160, null, 0, 160);
+            assertFalse(Arrays.equals(a, b), route + ": enhanced portrait");
+        }
+    }
+
+    @Test
+    void vesperaAndObeliskAppearAtStageSevenOnTheirRoutes() throws Exception {
+        // Absorb the core ends with VESPERA, infiltrate the mothership with OBELISK.
+        BufferedImage[] portraits = new BufferedImage[2];
+        int next = 0;
+        for (StoryRoute route : new StoryRoute[] {StoryRoute.HYBRID, StoryRoute.TRUCE}) {
+            GameScreen screen = stage(StoryProgress.FINAL_BOSS_STAGE, route);
+            assertTrue(screen.isStoryIntroHolding(), route + " waits for the line");
+            screen.updateStoryIntro(false, System.currentTimeMillis());
+            BufferedImage image = draw(screen);
+            assertTrue(greenInRow(image, DIALOGUE_TOP, LEFT, LEFT + 159) > 100,
+                    route + ": portrait border");
+            assertTrue(greenInRow(image, DIALOGUE_TOP, LEFT + 175, 442) > 200,
+                    route + ": text box border");
+            assertTrue(greenInRow(image, PILOT_TOP, LEFT, 442) < 20,
+                    route + ": no dialogue below the banner");
+            portraits[next++] = image;
+        }
+        int[] a = portraits[0].getRGB(LEFT, DIALOGUE_TOP, 160, 160, null, 0, 160);
+        int[] b = portraits[1].getRGB(LEFT, DIALOGUE_TOP, 160, 160, null, 0, 160);
+        assertFalse(Arrays.equals(a, b), "different bosses, different pictures");
+    }
+
+    @Test
     void everyBossLineFitsInTwoLinesOfTheBoxInBothLanguages() {
         DrawManager draw = Core.getDrawManager();
         Screen screen = new Screen(448, 520, 60);
@@ -162,10 +208,17 @@ class StoryBossDialogueTest {
             draw.initDrawing(screen);
             int portrait = draw.bossPortraitWidth(screen, HUD_LINE);
             assertEquals(160, portrait);
-            for (int boss = 0; boss <= 1; boss++) {
-                String line = StoryScript.bossIntroLine(StoryProgress.MID_BOSS_STAGE, boss);
-                assertEquals(2, draw.countDialogueLines(screen, line, portrait),
-                        language + ", boss " + boss + ": '" + line.replace("\n", " / ") + "'");
+            for (int stage : new int[] {StoryProgress.MID_BOSS_STAGE,
+                    StoryProgress.FINAL_BOSS_STAGE}) {
+                for (int boss = 0; boss <= 3; boss++) {
+                    String line = StoryScript.bossIntroLine(stage, boss);
+                    if (line == null) {
+                        continue;
+                    }
+                    assertEquals(2, draw.countDialogueLines(screen, line, portrait),
+                            language + ", stage " + stage + ", boss " + boss
+                            + ": '" + line.replace("\n", " / ") + "'");
+                }
             }
         }
     }

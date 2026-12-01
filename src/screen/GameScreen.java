@@ -644,14 +644,16 @@ public class GameScreen extends Screen {
 	 */
 	private void startStoryIntro(final int stage) {
 		String line = StoryScript.stageIntroLine(stage);
-		// The boss of stage 3 speaks instead of the pilot when it appears.
+		// The boss speaks instead of the pilot when it appears: ARGUS or NOX
+		// at stage 3, and enhanced again at stage 7.
 		this.introBoss = -1;
-		if (this.storyProgress != null && this.storyProgress.hasFirstChoice()) {
-			int firstChoice = this.storyProgress.getFirstChoice();
-			String bossLine = StoryScript.bossIntroLine(stage, firstChoice);
+		if (this.storyProgress != null) {
+			int boss = this.storyProgress.portraitBossForStage(stage);
+			String bossLine = boss < 0 ? null
+					: StoryScript.bossIntroLine(stage, boss);
 			if (bossLine != null) {
 				line = bossLine;
-				this.introBoss = firstChoice;
+				this.introBoss = boss;
 			}
 		}
 		if (line != null) {
@@ -891,6 +893,7 @@ public class GameScreen extends Screen {
 				/ 12);
 		if (this.storyIntro == StoryIntro.DIALOGUE && this.introBoss >= 0)
 			drawManager.drawStoryBossDialogue(this, this.introBoss,
+					StoryProgress.isEnhancedBoss(this.level, this.introBoss),
 					StoryScript.bossName(this.introBoss),
 					this.introTypewriter.getText(),
 					this.introTypewriter.visibleLength(now),

@@ -104,6 +104,51 @@ public final class StoryProgress {
     }
 
     /**
+     * Which boss speaks, with its portrait, when a stage begins: ARGUS is the
+     * boss A, NOX the boss B, VESPERA the boss C and OBELISK the boss D. ARGUS
+     * and NOX appear at stage 3, by the first answer, and come back enhanced
+     * at stage 7 when the route ends with them. At stage 7 the other two
+     * routes end with VESPERA and OBELISK.
+     *
+     * @param stage
+     *            Stage number, 1 to 7.
+     * @return 0 for ARGUS, 1 for NOX, 2 for VESPERA, 3 for OBELISK, or -1 when
+     *         no boss speaks on the stage.
+     */
+    public int portraitBossForStage(final int stage) {
+        checkStage(stage);
+        Boss.BossType boss = null;
+        if (stage == MID_BOSS_STAGE && hasFirstChoice())
+            boss = StoryRoute.stageThreeBoss(getFirstChoice());
+        else if (stage == FINAL_BOSS_STAGE && hasSecondChoice())
+            boss = getRoute().getFinalBoss();
+        if (boss == null)
+            return -1;
+        switch (boss) {
+        case BOSS_A:
+            return 0;
+        case BOSS_B:
+            return 1;
+        case BOSS_C:
+            return 2;
+        default:
+            return 3;
+        }
+    }
+
+    /**
+     * @param stage
+     *            Stage number, 1 to 7.
+     * @param boss
+     *            The boss that speaks, as {@link #portraitBossForStage} gives.
+     * @return Whether it is the enhanced form of ARGUS or NOX, which come
+     *         back at stage 7.
+     */
+    public static boolean isEnhancedBoss(final int stage, final int boss) {
+        return stage == FINAL_BOSS_STAGE && (boss == 0 || boss == 1);
+    }
+
+    /**
      * Returns the weapon of a stage. Stages before the second question use
      * the ship's own weapon. Later stages use the weapon of the route.
      *

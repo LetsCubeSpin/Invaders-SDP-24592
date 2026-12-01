@@ -1207,7 +1207,9 @@ public final class DrawManager {
      * @param screen
      *            Screen to draw on.
      * @param boss
-     *            Boss of stage 3, the first answer 0 or 1 that leads to it.
+     *            The boss that speaks: 0 for ARGUS, 1 for NOX.
+     * @param enhanced
+     *            Whether it is the enhanced boss that comes back at stage 7.
      * @param speaker
      *            Name shown above the line.
      * @param text
@@ -1225,13 +1227,13 @@ public final class DrawManager {
      *            Current time, drives the prompt.
      */
     public void drawStoryBossDialogue(final Screen screen, final int boss,
-            final String speaker, final String text, final int visibleChars,
+            final boolean enhanced, final String speaker, final String text, final int visibleChars,
             final boolean done, final int top, final double seconds,
             final long millis) {
         int boxY = topDialogueY(top);
         int boxHeight = topDialogueHeight(screen, top);
         int portraitWidth = boxHeight;
-        story.BossPortrait.draw((Graphics2D) backBufferGraphics, boss,
+        story.BossPortrait.draw((Graphics2D) backBufferGraphics, boss, enhanced,
                 DIALOGUE_PORTRAIT_X, boxY, portraitWidth, boxHeight, seconds);
         backBufferGraphics.setColor(Color.GREEN);
         backBufferGraphics.drawRect(DIALOGUE_PORTRAIT_X, boxY,
