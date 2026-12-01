@@ -74,21 +74,19 @@ class StoryQuestionDialogueTest {
         audio.AudioManager.setMuted(true);
         screen.initialize();
         screen.setStoryChoiceEnabled(true);
-        // The stage was played: its own intro is long over.
-        write(screen, "storyIntro", enumConstant("storyIntro", "NONE"));
+        finishStoryIntro(screen);
         write(screen, "stageCleared", true);
         write(screen, "levelFinished", true);
         return screen;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object enumConstant(final String field, final String name) {
-        try {
-            Class<?> type = GameScreen.class.getDeclaredField(field).getType();
-            return Enum.valueOf((Class) type, name);
-        } catch (ReflectiveOperationException exception) {
-            throw new AssertionError(exception);
-        }
+    private static void finishStoryIntro(final GameScreen screen) {
+        long now = System.currentTimeMillis();
+        screen.updateStoryIntro(false, now);
+        screen.updateStoryIntro(true, now + 1);
+        screen.updateStoryIntro(false, now + 2);
+        screen.updateStoryIntro(true, now + 3);
+        screen.updateStoryIntro(false, now + 903);
     }
 
     private static void write(final Object target, final String name,

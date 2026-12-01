@@ -51,12 +51,8 @@ import records.RunSession;
 import records.StageClear;
 import records.RecordsService;
 import story.StoryProgress;
-import story.StoryQuestion;
 import story.StoryStage;
-import story.StoryScript;
-import story.StorySpeaker;
 import story.StoryStageData;
-import story.Typewriter;
 import event.DefeatedEnemyType;
 import event.EnemyDefeatedEvent;
 import event.GameplayEventIds;
@@ -244,40 +240,8 @@ public class GameScreen extends Screen {
     /** Last countdown number that played a sound. */
     private int lastCountdown = -1;
 
-    /** Parts of a story stage start, which replaces the countdown. */
-    private enum StoryIntro { NONE, DIALOGUE, GO }
-
-    /** How long "GO!" stays on screen while the stage already runs. */
-    private static final int STORY_GO_MILLIS = 900;
-    /** Typing speed of the pilot's line in characters per second. */
-    private static final double STORY_CHARS_PER_SECOND = 30;
-
-    private StoryIntro storyIntro = StoryIntro.NONE;
-
-    /** Parts of the question asked after a cleared story stage. */
-    private enum StoryQuestionPhase { NONE, LEAD, TYPING, CHOOSING, DONE }
-
-    /** Pixels per frame the ship flies forward while a choice is made. */
-    private static final int STORY_FORWARD_SPEED = 3;
-    /** How long the chosen half stays shown before the screen closes. */
-    private static final int STORY_CHOICE_HOLD_MILLIS = 800;
-
-    private boolean storyChoiceEnabled;
-    private StoryProgress storyProgress;
-    private StoryQuestion storyQuestion;
-    private StoryQuestionPhase questionPhase = StoryQuestionPhase.NONE;
-    private Typewriter questionTypewriter;
-    /** Starts true so a Space held while the last enemy fell is ignored. */
-    private boolean questionSpaceWasDown = true;
-    private int storyChoice = -1;
-    private long choiceMadeMillis;
-    private Typewriter introTypewriter;
-    /** Boss that speaks the intro, the first answer 0 or 1, or -1 for the pilot. */
-    private int introBoss = -1;
-    private long introStartMillis;
-    private long goStartMillis;
-    /** Starts true so a Space held from the previous screen is ignored. */
-    private boolean introSpaceWasDown = true;
+    private final StorySequenceController storySequence =
+            new StorySequenceController();
 	private RunSession runSession;
     private RecordsService recordsService;
     /** Where the status strip is free after the item icons, for the achievement notice. */
@@ -622,35 +586,8 @@ public class GameScreen extends Screen {
 		screen.storyBoss = StoryProgress.isBossStage(stageNumber)
 				? progress.bossForStage(stageNumber) : null;
 		// The progress comes first: the intro of the boss stage depends on it.
-		screen.storyProgress = progress;
-		screen.startStoryIntro(stageNumber);
+		screen.storySequence.start(stageNumber, progress);
 		return screen;
-	}
-
-	/**
-	 * Replaces the countdown of a story stage. The stage waits while the pilot
-	 * or the boss says the stage's line, and then starts at once with "GO!".
-	 * Every story stage has a line, so the plain countdown is the fallback.
-	 */
-	private void startStoryIntro(final int stage) {
-		String line = StoryScript.stageIntroLine(stage, this.storyProgress);
-		// The boss speaks instead of the pilot when it appears: ARGUS or NOX
-		// at stage 3, and enhanced again at stage 7.
-		this.introBoss = -1;
-		if (this.storyProgress != null) {
-			int boss = this.storyProgress.portraitBossForStage(stage);
-			String bossLine = boss < 0 ? null
-					: StoryScript.bossIntroLine(stage, boss);
-			if (bossLine != null) {
-				line = bossLine;
-				this.introBoss = boss;
-			}
-		}
-		if (line != null) {
-			this.storyIntro = StoryIntro.DIALOGUE;
-			this.introTypewriter = new Typewriter(line,
-					STORY_CHARS_PER_SECOND);
-		}
 	}
 
 	/**
@@ -658,11 +595,11 @@ public class GameScreen extends Screen {
 	 * It runs after the screen's own input delay is set.
 	 */
 	private void holdForStoryIntro() {
-		if (!isStoryIntroHolding())
+		if (!this.storySequence.isIntroHolding())
 			return;
 		this.inputDelay = Core.getCooldown(Integer.MAX_VALUE);
 		this.inputDelay.reset();
-		this.introStartMillis = System.currentTimeMillis();
+		this.storySequence.holdForIntro(System.currentTimeMillis());
 	}
 
 	/**
@@ -674,35 +611,10 @@ public class GameScreen extends Screen {
 	 *            Current time in milliseconds.
 	 */
 	void updateStoryIntro(final boolean spaceDown, final long now) {
-		if (this.storyIntro == StoryIntro.NONE)
-			return;
-		boolean spacePressed = spaceDown && !this.introSpaceWasDown;
-		this.introSpaceWasDown = spaceDown;
-		switch (this.storyIntro) {
-		case DIALOGUE:
-			this.introTypewriter.start(now);
-			if (spacePressed) {
-				if (this.introTypewriter.isDone(now))
-					beginStoryStage(now);
-				else
-					this.introTypewriter.finish();
-			}
-			break;
-		case GO:
-			if (now - this.goStartMillis >= STORY_GO_MILLIS)
-				this.storyIntro = StoryIntro.NONE;
-			break;
-		default:
-			break;
+		if (this.storySequence.updateIntro(spaceDown, now)) {
+			this.inputDelay = Core.getCooldown(0);
+			AudioManager.playSFX("audio/sfx/countdown_go.wav");
 		}
-	}
-
-	/** Starts the stage right away and shows "GO!" for a moment. */
-	private void beginStoryStage(final long now) {
-		this.inputDelay = Core.getCooldown(0);
-		this.storyIntro = StoryIntro.GO;
-		this.goStartMillis = now;
-		AudioManager.playSFX("audio/sfx/countdown_go.wav");
 	}
 
 	/**
@@ -714,12 +626,12 @@ public class GameScreen extends Screen {
 	 *            Whether the question is asked on this screen.
 	 */
 	public void setStoryChoiceEnabled(final boolean enabled) {
-		this.storyChoiceEnabled = enabled;
+		this.storySequence.setChoiceEnabled(enabled);
 	}
 
 	/** @return Choice made on this screen, 0 or 1, or -1 when none was made. */
 	public int getStoryChoice() {
-		return this.storyChoice;
+		return this.storySequence.getChoice();
 	}
 
 	/**
@@ -732,161 +644,14 @@ public class GameScreen extends Screen {
 	boolean updateStoryQuestion(final long now, final boolean spaceDown,
 			final boolean forwardDown, final boolean leftDown,
 			final boolean rightDown) {
-		boolean spacePressed = spaceDown && !this.questionSpaceWasDown;
-		this.questionSpaceWasDown = spaceDown;
-		if (!this.storyChoiceEnabled || !this.stageCleared
-				|| this.storyProgress == null)
-			return false;
-
-		if (this.questionPhase == StoryQuestionPhase.NONE) {
-			int firstChoice = this.level == StoryProgress.FIRST_QUESTION_STAGE
-					? 0 : this.storyProgress.getFirstChoice();
-			this.storyQuestion = StoryScript.question(this.level, firstChoice);
-			if (this.storyQuestion == null)
-				return false;
-			// A question may start with a notice, before the character speaks.
-			String lead = this.storyQuestion.getLead();
-			this.questionPhase = lead == null ? StoryQuestionPhase.TYPING
-					: StoryQuestionPhase.LEAD;
-			this.questionTypewriter = new Typewriter(
-					lead == null ? this.storyQuestion.getText() : lead,
-					STORY_CHARS_PER_SECOND);
-			this.questionTypewriter.start(now);
-			return true;
-		}
-
-		switch (this.questionPhase) {
-		case LEAD:
-			if (spacePressed) {
-				if (this.questionTypewriter.isDone(now)) {
-					// The notice is read, now the character speaks.
-					this.questionPhase = StoryQuestionPhase.TYPING;
-					this.questionTypewriter = new Typewriter(
-							this.storyQuestion.getText(),
-							STORY_CHARS_PER_SECOND);
-					this.questionTypewriter.start(now);
-					AudioManager.playSFX("audio/sfx/menu_select.wav");
-				} else
-					this.questionTypewriter.finish();
-			}
-			return true;
-		case TYPING:
-			if (spacePressed) {
-				if (this.questionTypewriter.isDone(now)) {
-					this.questionPhase = StoryQuestionPhase.CHOOSING;
-					AudioManager.playSFX("audio/sfx/menu_select.wav");
-				} else
-					this.questionTypewriter.finish();
-			}
-			return true;
-		case CHOOSING:
-			flyShipToChoose(now, forwardDown, leftDown, rightDown);
-			return true;
-		case DONE:
-			return now - this.choiceMadeMillis < STORY_CHOICE_HOLD_MILLIS;
-		default:
-			return false;
-		}
-	}
-
-	/** Moves the ship while choosing, and picks the half it flies into. */
-	private void flyShipToChoose(final long now, final boolean forwardDown,
-			final boolean leftDown, final boolean rightDown) {
-		boolean isRightBorder = this.ship.getPositionX()
-				+ this.ship.getWidth() + this.ship.getSpeed() > this.width - 1;
-		boolean isLeftBorder = this.ship.getPositionX()
-				- this.ship.getSpeed() < 1;
-		if (rightDown && !isRightBorder)
-			this.ship.moveRight();
-		if (leftDown && !isLeftBorder)
-			this.ship.moveLeft();
-		clampShipPosition();
-		// Forward only works while choosing.
-		if (forwardDown)
-			this.ship.setPositionY(
-					this.ship.getPositionY() - STORY_FORWARD_SPEED);
-		if (this.ship.getPositionY() <= storyChoiceLineY()) {
-			this.storyChoice = shipSide();
-			this.questionPhase = StoryQuestionPhase.DONE;
-			this.choiceMadeMillis = now;
-			AudioManager.playSFX("audio/sfx/menu_select.wav");
-		}
-	}
-
-	/** Height of the lower line of the banner, the line that is split. */
-	private int storyChoiceLineY() {
-		return this.height / 2 + this.height / 12;
-	}
-
-	/** @return 0 when the ship is over the left half, 1 over the right. */
-	private int shipSide() {
-		int center = this.ship.getPositionX() + this.ship.getWidth() / 2;
-		return center < this.width / 2 ? 0 : 1;
-	}
-
-	private void drawStoryQuestion() {
-		long now = System.currentTimeMillis();
-		int firstChoice = this.level == StoryProgress.FIRST_QUESTION_STAGE
-				|| this.storyProgress == null ? 0
-				: this.storyProgress.getFirstChoice();
-		StorySpeaker speaker = StoryScript.questionSpeaker(this.level, firstChoice);
-		if (this.questionPhase == StoryQuestionPhase.LEAD) {
-			// A notice comes first, in a wide box where the character will
-			// speak.
-			drawManager.drawStoryNotice(this,
-					this.questionTypewriter.getText(),
-					this.questionTypewriter.visibleLength(now),
-					this.questionTypewriter.isDone(now), SEPARATION_LINE_HEIGHT,
-					now);
-		} else if (this.questionPhase == StoryQuestionPhase.TYPING) {
-			// She talks at the top of the board while the line is typed.
-			boolean done = this.questionTypewriter.isDone(now);
-			drawManager.drawStoryQuestionDialogue(this, speaker,
-					this.questionTypewriter.getText(),
-					this.questionTypewriter.visibleLength(now), !done,
-					done, SEPARATION_LINE_HEIGHT, now);
-		} else if (this.questionPhase == StoryQuestionPhase.CHOOSING
-				|| this.questionPhase == StoryQuestionPhase.DONE) {
-			// While the player chooses she stays on screen with her whole
-			// line, her mouth shut, so the question is not forgotten.
-			String line = this.questionTypewriter.getText();
-			drawManager.drawStoryQuestionDialogue(this, speaker, line,
-					line.length(), false, false, SEPARATION_LINE_HEIGHT, now);
-			drawManager.drawStoryChoices(this,
-					new String[] { this.storyQuestion.getTitle(0),
-							this.storyQuestion.getTitle(1) },
-					new String[] { this.storyQuestion.getDetail(0),
-							this.storyQuestion.getDetail(1) },
-					shipSide(), this.storyChoice, now);
-		}
+		return this.storySequence.updateQuestion(now, spaceDown, forwardDown,
+				leftDown, rightDown, this.stageCleared, this.ship, this.width,
+				this.height, this::clampShipPosition);
 	}
 
 	/** @return Whether a story stage is still in its dialogue. */
 	boolean isStoryIntroHolding() {
-		return this.storyIntro == StoryIntro.DIALOGUE;
-	}
-
-	private void drawStoryIntro() {
-		long now = System.currentTimeMillis();
-		drawManager.drawCountDown(this, this.level,
-				this.storyIntro == StoryIntro.GO ? 0 : 4, this.bonusLife);
-		drawManager.drawHorizontalLine(this, this.height / 2 - this.height
-				/ 12);
-		drawManager.drawHorizontalLine(this, this.height / 2 + this.height
-				/ 12);
-		if (this.storyIntro == StoryIntro.DIALOGUE && this.introBoss >= 0)
-			drawManager.drawStoryBossDialogue(this, this.introBoss,
-					StoryProgress.isEnhancedBoss(this.level, this.introBoss),
-					StoryScript.bossName(this.introBoss),
-					this.introTypewriter.getText(),
-					this.introTypewriter.visibleLength(now),
-					this.introTypewriter.isDone(now), SEPARATION_LINE_HEIGHT,
-					(now - this.introStartMillis) / 1000.0, now);
-		else if (this.storyIntro == StoryIntro.DIALOGUE)
-			drawManager.drawStoryDialogue(this, StoryScript.pilotName(),
-					this.introTypewriter.getText(),
-					this.introTypewriter.visibleLength(now),
-					this.introTypewriter.isDone(now), now);
+		return this.storySequence.isIntroHolding();
 	}
 
 	private EnemyShipFormation createFormation() {
@@ -1578,8 +1343,9 @@ public class GameScreen extends Screen {
         drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 
         // Countdown to game start, or the story stage start instead.
-        if (this.storyIntro != StoryIntro.NONE) {
-            drawStoryIntro();
+        if (this.storySequence.isIntroActive()) {
+            this.storySequence.drawIntro(drawManager, this, this.bonusLife,
+                    SEPARATION_LINE_HEIGHT);
         } else if (!this.inputDelay.checkFinished()) {
 			int countdown = (int) ((INPUT_DELAY
 					- (System.currentTimeMillis()
@@ -1592,8 +1358,9 @@ public class GameScreen extends Screen {
 			drawManager.drawHorizontalLine(this, this.height / 2 + this.height
 					/ 12);
         }
-        if (this.questionPhase != StoryQuestionPhase.NONE)
-            drawStoryQuestion();
+        if (this.storySequence.hasQuestionToDraw())
+            this.storySequence.drawQuestion(drawManager, this, this.ship,
+                    SEPARATION_LINE_HEIGHT);
         drawManager.drawParticles(this.particleSystem);
 
         if (this.timeAttack == null && this.recordsService != null)
