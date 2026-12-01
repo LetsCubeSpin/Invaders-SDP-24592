@@ -255,7 +255,9 @@ public class InfiniteGameScreen extends Screen {
 
 
 		// Difficulty adjustment follows the shared team pool in 2P mode.
-		DifficultyAdjustWhilePlaying.getInstance().update(this.lives);
+		DifficultyAdjustWhilePlaying.getInstance().update(this.lives,
+				this.playerCount != 2 || this.lives == 1
+						&& getLivingPlayerCount() == 1);
 		// Personal statuses update independently; they never own the shared team lives.
 		for (PlayerSlot player : this.players)
 			player.getStatus().update();

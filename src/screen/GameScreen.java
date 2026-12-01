@@ -1098,7 +1098,9 @@ public class GameScreen extends Screen {
 			player.getStatus().update();
 		// Sends the current number of lives remaining to the DifficultyAdjustWhilePlaying class
 		if (this.timeAttack == null)
-			DifficultyAdjustWhilePlaying.getInstance().update(getLivesRemaining());
+			DifficultyAdjustWhilePlaying.getInstance().update(getLivesRemaining(),
+					this.playerCount != 2 || this.sharedLives == 1
+							&& getLivingPlayerCount() == 1);
 		// Reconcile shields active outside the item-collision path.
 		for (PlayerSlot player : this.players)
 			clearSlowIfEnergyShieldActive(player);
