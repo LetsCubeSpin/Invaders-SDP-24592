@@ -901,179 +901,197 @@ public class GameScreen extends Screen {
 						.update(System.currentTimeMillis()) != null)
 			AudioManager.playSFX("audio/sfx/achievement_unlock.wav");
 
-		// Outside the input-delay check: a shield that runs out has to be
-		// announced even while the level is finishing.
-		for (PlayerSlot player : this.players)
-			player.getStatus().update();
-		// Sends the current number of lives remaining to the DifficultyAdjustWhilePlaying class
-		if (this.timeAttack == null)
-			DifficultyAdjustWhilePlaying.getInstance().update(getLivesRemaining(),
-					this.playerCount != 2 || this.sharedLives == 1
-							&& getLivingPlayerCount() == 1);
-		// Reconcile shields active outside the item-collision path.
-		for (PlayerSlot player : this.players)
-			clearSlowIfEnergyShieldActive(player);
-
-        if (this.timeAttack != null && !this.levelFinished && this.inputDelay.checkFinished()) {
-            this.timeAttack.start();
-            if (this.timeAttack.remainingNanos() == 0) failStage();
-        }
+		updatePlayerStatusEffects();
+		updateTimeAttackClock();
 
         if (this.inputDelay.checkFinished() && !this.levelFinished) {
             if (this.runSession != null) this.runSession.startActiveSegment(System.nanoTime());
             if (this.runSession != null && this.recordsService != null)
                 this.recordsService.activeDuration(this.runSession.getRunId(),
                         this.runSession.getActiveDurationMillis(System.nanoTime()));
-
-            if (this.playerStatus.isAlive() && !this.ship.isDestroyed()) {
-                boolean moveRight = inputManager.isKeyDown(
-                        ControlsConfig.getKey(ControlsConfig.RIGHT));
-                boolean moveLeft = inputManager.isKeyDown(
-                        ControlsConfig.getKey(ControlsConfig.LEFT));
-
-                boolean isRightBorder = this.ship.getPositionX()
-						+ this.ship.getWidth() + this.ship.getSpeed() > this.width - 1;
-                boolean isLeftBorder = this.ship.getPositionX()
-                        - this.ship.getSpeed() < 1;
-
-                if (moveRight && !isRightBorder) {
-                    this.ship.moveRight();
-                    clampShipPosition();
-                }
-                if (moveLeft && !isLeftBorder) {
-                    this.ship.moveLeft();
-                    clampShipPosition();
-                }
-
-				// Normal shooting using configured controls.
-				if (inputManager.isKeyDown(
-						ControlsConfig.getKey(ControlsConfig.FIRE))) {
-					int fired = this.ship.shoot(this.bullets);
-					this.bulletsShot += fired;
-					publishShotFired(fired);
-					if (fired > 0)
-						AudioManager.playSFX("audio/sfx/player_shoot.wav");
-				}
-
-				// Temporary: the shield has no in-game source until B5 adds
-				// the buff item, so it cannot be verified by playing without
-				// this key. Removed in that PR.
-				if (DEBUG_KEYS) {
-					boolean shieldKeyDown = inputManager
-							.isKeyDown(KeyEvent.VK_F2);
-					// Fires on the press, not every frame the key is held,
-					// so holding F2 cannot chain shields over the expiry and
-					// hide the very timing this key exists to show.
-					if (shieldKeyDown && !this.shieldDebugKeyWasDown) {
-						if (this.playerStatus.activateShield())
-							this.logger.info("Debug shield granted.");
-						else
-							this.logger.info("Debug shield refused (ship not "
-									+ "shield-capable).");
-					}
-					this.shieldDebugKeyWasDown = shieldKeyDown;
-				}
-            }
-
-			// Track the physical key even while a ship is down. Requiring a
-			// release before the next throw prevents a held key from firing
-			// automatically when a shared-life respawn replaces the ship.
-			PlayerSlot primaryPlayer = this.players.get(0);
-			boolean grenadeKeyDown = inputManager.isKeyDown(
-					primaryPlayer.getKey(ControlsConfig.GRENADE));
-			if (this.playerStatus.isAlive() && !this.ship.isDestroyed()
-					&& grenadeKeyDown
-					&& !primaryPlayer.isGrenadeKeyPressed()
-					&& !isGrenadeKeyBoundElsewhere(primaryPlayer)
-					&& this.ship.launchGrenade(this.grenades,
-							GRENADE_DETONATION_Y)) {
-				AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
-				publishItemUsed(UsedItemType.CLUSTER_GRENADE);
-			}
-			primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
-
-			updateSecondaryPlayerControls();
-			this.bonusEnemyManager.update(this.width);
-
-            Boss boss = getBossOnScreen();
-            if (boss != null) {
-                boss.update(1, this.width - 1);
-                List<BossAttackSystem.SummonRequest> summons =
-                        new ArrayList<>();
-				Ship target = chooseRandomLivingTargetShip();
-				if (target != null) {
-					this.bossManager.update(
-							target.getPositionX() + target.getWidth() / 2,
-							target.getPositionY(), this.bossBullets, summons);
-				}
-
-                for (BossAttackSystem.SummonRequest req : summons) {
-                    EnemyShip minion = EnemyShip.createByType(
-                            req.getEnemyType(), req.getPositionX(), req.getPositionY(), this.modifiers.scaleHp(1));
-                    Cooldown shootCooldown = this.enemyShipFormation.createShooterCooldown();
-                    shootCooldown.reset();
-                    minion.setShootingCooldown(shootCooldown);
-                    this.summonedEnemies.add(minion);
-                }
-            }
-
-            for (Iterator<EnemyShip> it = this.summonedEnemies.iterator(); it.hasNext();) {
-                EnemyShip minion = it.next();
-                minion.update();
-                minion.moveScaled(0, 2, this.modifiers.enemySpeedMultiplier());
-
-                Ship target = chooseRandomLivingTargetShip();
-                if (target != null && minion.canShoot()) {
-                    if (minion.getDefeatedType() == DefeatedEnemyType.B) {
-                        // B: player 자리에 null을 넘겨 수직 일자 발사
-                        this.enemyShipFormation.shootFrom(minion, this.bullets, null);
-                    } else if (minion.getDefeatedType() == DefeatedEnemyType.C) {
-                        this.enemyShipFormation.shootFrom(minion, this.bullets, target);
-                    }
-                }
-
-                boolean hitPlayer = false;
-                for (PlayerSlot player : this.players) {
-                    Ship playerShip = player.getShip();
-                    if (!player.isAlive() || playerShip.isDestroyed()
-                    		|| !checkCollision(minion, playerShip))
-                    	continue;
-                    minion.destroy();
-                    this.particleSystem.spawnEnemyExplosion(
-                    		minion.getPositionX() + minion.getWidth() / 2,
-                    		minion.getPositionY() + minion.getHeight() / 2);
-                    damagePlayer(player, 1, PlayerHitSource.ENEMY_COLLISION,
-                    		"Collided with player ship");
-                    it.remove();
-                    hitPlayer = true;
-                    break;
-                }
-                if (!hitPlayer
-                    	&& (minion.isDestroyed() || minion.getPositionY() > this.height))
-                    it.remove();
-            }
-
-			// Each living ship advances its own burst timer while sharing the bullet field.
-			for (PlayerSlot player : this.players) {
-				if (player.isAlive() && !player.getShip().isDestroyed()) {
-					int burstFired = player.getShip().updateBurst(this.bullets);
-					this.bulletsShot += burstFired;
-					publishShotFired(burstFired);
-				}
-			}
-
-            this.enemyShipFormation.update();
-			this.enemyShipFormation.shoot(this.bullets,
-					chooseRandomLivingTargetShip());
+			updatePlayerInput();
+			updateEnemySystems();
         }
 
+		updatePlayerAndWorld();
+		finishFrame();
+	}
+
+	private void updatePlayerStatusEffects() {
+		// Statuses update even during input delay and after the level ends.
+		for (PlayerSlot player : this.players)
+			player.getStatus().update();
+		if (this.timeAttack == null)
+			DifficultyAdjustWhilePlaying.getInstance().update(getLivesRemaining(),
+					this.playerCount != 2 || this.sharedLives == 1
+							&& getLivingPlayerCount() == 1);
+		for (PlayerSlot player : this.players)
+			clearSlowIfEnergyShieldActive(player);
+	}
+
+	private void updateTimeAttackClock() {
+		if (this.timeAttack != null && !this.levelFinished
+				&& this.inputDelay.checkFinished()) {
+			this.timeAttack.start();
+			if (this.timeAttack.remainingNanos() == 0)
+				failStage();
+		}
+	}
+
+	private void updatePlayerInput() {
+		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()) {
+			boolean moveRight = inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.RIGHT));
+			boolean moveLeft = inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.LEFT));
+
+			boolean isRightBorder = this.ship.getPositionX()
+					+ this.ship.getWidth() + this.ship.getSpeed()
+					> this.width - 1;
+			boolean isLeftBorder = this.ship.getPositionX()
+					- this.ship.getSpeed() < 1;
+
+			if (moveRight && !isRightBorder) {
+				this.ship.moveRight();
+				clampShipPosition();
+			}
+			if (moveLeft && !isLeftBorder) {
+				this.ship.moveLeft();
+				clampShipPosition();
+			}
+
+			if (inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.FIRE))) {
+				int fired = this.ship.shoot(this.bullets);
+				this.bulletsShot += fired;
+				publishShotFired(fired);
+				if (fired > 0)
+					AudioManager.playSFX("audio/sfx/player_shoot.wav");
+			}
+
+			if (DEBUG_KEYS) {
+				boolean shieldKeyDown = inputManager
+						.isKeyDown(KeyEvent.VK_F2);
+				if (shieldKeyDown && !this.shieldDebugKeyWasDown) {
+					if (this.playerStatus.activateShield())
+						this.logger.info("Debug shield granted.");
+					else
+						this.logger.info("Debug shield refused (ship not "
+								+ "shield-capable).");
+				}
+				this.shieldDebugKeyWasDown = shieldKeyDown;
+			}
+		}
+
+		// Track the key while down so it cannot trigger on a shared-life respawn.
+		PlayerSlot primaryPlayer = this.players.get(0);
+		boolean grenadeKeyDown = inputManager.isKeyDown(
+				primaryPlayer.getKey(ControlsConfig.GRENADE));
+		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()
+				&& grenadeKeyDown && !primaryPlayer.isGrenadeKeyPressed()
+				&& !isGrenadeKeyBoundElsewhere(primaryPlayer)
+				&& this.ship.launchGrenade(this.grenades,
+						GRENADE_DETONATION_Y)) {
+			AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
+			publishItemUsed(UsedItemType.CLUSTER_GRENADE);
+		}
+		primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
+		updateSecondaryPlayerControls();
+	}
+
+	private void updateEnemySystems() {
+		this.bonusEnemyManager.update(this.width);
+
+		updateBossAndSummons();
+		updateSummonedEnemies();
+		updatePlayerBursts();
+		this.enemyShipFormation.update();
+		this.enemyShipFormation.shoot(this.bullets,
+				chooseRandomLivingTargetShip());
+	}
+
+	private void updateBossAndSummons() {
+		Boss boss = getBossOnScreen();
+		if (boss == null)
+			return;
+
+		boss.update(1, this.width - 1);
+		List<BossAttackSystem.SummonRequest> summons = new ArrayList<>();
+		Ship target = chooseRandomLivingTargetShip();
+		if (target != null) {
+			this.bossManager.update(target.getPositionX() + target.getWidth() / 2,
+					target.getPositionY(), this.bossBullets, summons);
+		}
+
+		for (BossAttackSystem.SummonRequest request : summons) {
+			EnemyShip minion = EnemyShip.createByType(request.getEnemyType(),
+					request.getPositionX(), request.getPositionY(),
+					this.modifiers.scaleHp(1));
+			Cooldown shootCooldown =
+					this.enemyShipFormation.createShooterCooldown();
+			shootCooldown.reset();
+			minion.setShootingCooldown(shootCooldown);
+			this.summonedEnemies.add(minion);
+		}
+	}
+
+	private void updateSummonedEnemies() {
+		for (Iterator<EnemyShip> iterator =
+				this.summonedEnemies.iterator(); iterator.hasNext();) {
+			EnemyShip minion = iterator.next();
+			minion.update();
+			minion.moveScaled(0, 2, this.modifiers.enemySpeedMultiplier());
+
+			Ship target = chooseRandomLivingTargetShip();
+			if (target != null && minion.canShoot()) {
+				if (minion.getDefeatedType() == DefeatedEnemyType.B) {
+					this.enemyShipFormation.shootFrom(minion, this.bullets, null);
+				} else if (minion.getDefeatedType() == DefeatedEnemyType.C) {
+					this.enemyShipFormation.shootFrom(minion, this.bullets,
+							target);
+				}
+			}
+
+			boolean hitPlayer = false;
+			for (PlayerSlot player : this.players) {
+				Ship playerShip = player.getShip();
+				if (!player.isAlive() || playerShip.isDestroyed()
+						|| !checkCollision(minion, playerShip))
+					continue;
+				minion.destroy();
+				this.particleSystem.spawnEnemyExplosion(
+						minion.getPositionX() + minion.getWidth() / 2,
+						minion.getPositionY() + minion.getHeight() / 2);
+				damagePlayer(player, 1, PlayerHitSource.ENEMY_COLLISION,
+						"Collided with player ship");
+				iterator.remove();
+				hitPlayer = true;
+				break;
+			}
+			if (!hitPlayer && (minion.isDestroyed()
+					|| minion.getPositionY() > this.height))
+				iterator.remove();
+		}
+	}
+
+	private void updatePlayerBursts() {
+		for (PlayerSlot player : this.players) {
+			if (player.isAlive() && !player.getShip().isDestroyed()) {
+				int burstFired = player.getShip().updateBurst(this.bullets);
+				this.bulletsShot += burstFired;
+				publishShotFired(burstFired);
+			}
+		}
+	}
+
+	private void updatePlayerAndWorld() {
 		for (PlayerSlot player : this.players) {
 			player.getShip().update();
 			if (this.inputDelay.checkFinished() && !this.levelFinished)
 				this.itemManager.updateBuffs(player.getShip());
 		}
 
-        if (this.inputDelay.checkFinished() && !this.levelFinished) {
+		if (this.inputDelay.checkFinished() && !this.levelFinished) {
 			this.itemManager.updateItems();
 			for (PlayerSlot player : this.players) {
 				Ship playerShip = player.getShip();
@@ -1092,10 +1110,12 @@ public class GameScreen extends Screen {
         manageCollisions();
 		resolveSharedPlayerDefeat();
         manageGrenades();
+	}
 
-        cleanBullets();
-        this.particleSystem.update();
-        draw();
+	private void finishFrame() {
+		cleanBullets();
+		this.particleSystem.update();
+		draw();
 
         advanceStageIfReady();
 
