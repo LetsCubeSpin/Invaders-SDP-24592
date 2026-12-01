@@ -455,7 +455,24 @@ public final class DrawManager {
         try {
             hud.setFont(fontRegular.deriveFont(10f));
             FontMetrics metrics = hud.getFontMetrics();
-            String name = boss.getBossType().name().replace('_', ' ');
+			String name;
+
+			switch (boss.getBossType()) {
+				case BOSS_A:
+					name = "ARGUS";
+					break;
+				case BOSS_B:
+					name = "NOX";
+					break;
+				case BOSS_C:
+					name = "VESPERA";
+					break;
+				case BOSS_D:
+					name = "OBELISK";
+					break;
+				default:
+					name = boss.getBossType().name().replace('_', ' ');
+			}
             int maximum = boss.getMaxHealth();
             int current = Math.min(boss.getCurrentHealth(), maximum);
             String health = current + " / " + maximum;
