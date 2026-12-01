@@ -2369,8 +2369,7 @@ public final class DrawManager {
         backBufferGraphics.setColor(acceptsInput ? Color.GREEN : Color.GRAY);
         drawResultActions(screen, screen.getHeight() - spacing, acceptsInput);
         backBufferGraphics.setColor(Color.GRAY);
-        /*drawCenteredRegularString(screen, LanguageManager.get("result.controls"),
-                screen.getHeight() - spacing * 2);*/
+
     }
 
     /**
