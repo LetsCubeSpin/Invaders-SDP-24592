@@ -93,11 +93,26 @@ public final class StoryScript {
     /**
      * @param stage
      *            Story stage, starting at 1.
+     * @param progress
+     *            Answers given so far, or null when there are none. The line
+     *            of stage 2 depends on the first answer, and the lines of
+     *            stages 4 to 6 on the route.
      * @return What the pilot says when the stage begins, or null when the
-     *         stage starts without a line.
+     *         stage starts without a line: the bosses speak at stages 3
+     *         and 7.
      */
-    public static String stageIntroLine(final int stage) {
-        return stage == 1 ? LanguageManager.get("story.stage1Line") : null;
+    public static String stageIntroLine(final int stage,
+            final StoryProgress progress) {
+        String variant = "";
+        if (progress != null && stage == 2 && progress.hasFirstChoice())
+            variant = ".first" + progress.getFirstChoice();
+        else if (progress != null && stage >= 4 && stage <= 6
+                && progress.hasSecondChoice())
+            variant = ".route" + progress.getRoute().getEndingNumber();
+        String key = "story.stage" + stage + variant + "Line";
+        String line = LanguageManager.get(key);
+        // A stage without a line has no text under its key.
+        return line.equals(key) ? null : line;
     }
 
     /**

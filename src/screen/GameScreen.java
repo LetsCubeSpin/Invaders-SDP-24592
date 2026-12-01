@@ -247,10 +247,8 @@ public class GameScreen extends Screen {
     private int lastCountdown = -1;
 
     /** Parts of a story stage start, which replaces the countdown. */
-    private enum StoryIntro { NONE, DIALOGUE, TITLE, GO }
+    private enum StoryIntro { NONE, DIALOGUE, GO }
 
-    /** How long the level title shows when a story stage has no line. */
-    private static final int STORY_TITLE_MILLIS = 1500;
     /** How long "GO!" stays on screen while the stage already runs. */
     private static final int STORY_GO_MILLIS = 900;
     /** Typing speed of the pilot's line in characters per second. */
@@ -639,11 +637,11 @@ public class GameScreen extends Screen {
 
 	/**
 	 * Replaces the countdown of a story stage. The stage waits while the pilot
-	 * says the stage's line, or for a moment on the level title when there is
-	 * no line, and then starts at once with "GO!".
+	 * or the boss says the stage's line, and then starts at once with "GO!".
+	 * Every story stage has a line, so the plain countdown is the fallback.
 	 */
 	private void startStoryIntro(final int stage) {
-		String line = StoryScript.stageIntroLine(stage);
+		String line = StoryScript.stageIntroLine(stage, this.storyProgress);
 		// The boss speaks instead of the pilot when it appears: ARGUS or NOX
 		// at stage 3, and enhanced again at stage 7.
 		this.introBoss = -1;
@@ -660,8 +658,6 @@ public class GameScreen extends Screen {
 			this.storyIntro = StoryIntro.DIALOGUE;
 			this.introTypewriter = new Typewriter(line,
 					STORY_CHARS_PER_SECOND);
-		} else {
-			this.storyIntro = StoryIntro.TITLE;
 		}
 	}
 
@@ -699,10 +695,6 @@ public class GameScreen extends Screen {
 				else
 					this.introTypewriter.finish();
 			}
-			break;
-		case TITLE:
-			if (now - this.introStartMillis >= STORY_TITLE_MILLIS)
-				beginStoryStage(now);
 			break;
 		case GO:
 			if (now - this.goStartMillis >= STORY_GO_MILLIS)
@@ -877,10 +869,9 @@ public class GameScreen extends Screen {
 		}
 	}
 
-	/** @return Whether a story stage is still in its dialogue or title part. */
+	/** @return Whether a story stage is still in its dialogue. */
 	boolean isStoryIntroHolding() {
-		return this.storyIntro == StoryIntro.DIALOGUE
-				|| this.storyIntro == StoryIntro.TITLE;
+		return this.storyIntro == StoryIntro.DIALOGUE;
 	}
 
 	private void drawStoryIntro() {

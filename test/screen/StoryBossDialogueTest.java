@@ -154,6 +154,52 @@ class StoryBossDialogueTest {
     }
 
     @Test
+    void thePilotSpeaksAtTheOtherStagesToo() throws Exception {
+        for (StoryRoute route : StoryRoute.values()) {
+            for (int stage : new int[] {2, 4, 5, 6}) {
+                GameScreen screen = stage(stage, route);
+                assertTrue(screen.isStoryIntroHolding(),
+                        route + ", stage " + stage + " waits for the line");
+                screen.updateStoryIntro(false, System.currentTimeMillis());
+                BufferedImage image = draw(screen);
+                assertTrue(greenInRow(image, PILOT_TOP, LEFT, LEFT + 110) > 100,
+                        route + ", stage " + stage + ": pilot portrait");
+                assertTrue(greenInRow(image, PILOT_TOP, LEFT + 130, 442) > 250,
+                        route + ", stage " + stage + ": text box next to the pilot");
+                assertTrue(greenInRow(image, DIALOGUE_TOP, LEFT, LEFT + 159) < 20,
+                        route + ", stage " + stage + ": nothing at the top");
+            }
+        }
+    }
+
+    @Test
+    void everyPilotLineFitsInFourLinesOfTheBoxInBothLanguages() {
+        DrawManager draw = Core.getDrawManager();
+        Screen screen = new Screen(448, 520, 60);
+        // The pilot's portrait is 115 wide, and the box has room for four lines
+        // above the prompt.
+        for (LanguageManager.Language language : LanguageManager.Language.values()) {
+            LanguageManager.setCurrentLanguage(language);
+            draw.initDrawing(screen);
+            for (StoryRoute route : StoryRoute.values()) {
+                StoryProgress progress = new StoryProgress();
+                progress.chooseFirst(route.getFirstChoice());
+                progress.chooseSecond(route.getSecondChoice());
+                for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
+                    String line = StoryScript.stageIntroLine(stage, progress);
+                    if (line == null) {
+                        continue;
+                    }
+                    int lines = draw.countDialogueLines(screen, line, 115);
+                    assertTrue(lines <= 4, language + ", " + route + ", stage "
+                            + stage + ": " + lines + " lines: '"
+                            + line.replace("\n", " / ") + "'");
+                }
+            }
+        }
+    }
+
+    @Test
     void argusAndNoxComeBackEnhancedAtStageSevenOnTheirRoutes() throws Exception {
         // Destroy the core ends with ARGUS, escort the survivors with NOX.
         for (StoryRoute route : new StoryRoute[] {StoryRoute.HUMAN_VICTORY, StoryRoute.HOMECOMING}) {

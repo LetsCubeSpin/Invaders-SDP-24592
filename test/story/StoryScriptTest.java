@@ -3,6 +3,7 @@ package story;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,7 +33,7 @@ class StoryScriptTest {
         LanguageManager.setCurrentLanguage(Language.KOREAN);
         assertTrue(StoryScript.openingNarration().contains("화성"));
         assertEquals("조종사", StoryScript.pilotName());
-        assertEquals("놈들을 전부 쓸어버리자.", StoryScript.stageIntroLine(1));
+        assertEquals("놈들을 전부 쓸어버리자.", StoryScript.stageIntroLine(1, null));
     }
 
     @Test
@@ -68,14 +69,73 @@ class StoryScriptTest {
             assertTrue(c < 128, "only ASCII, the game font has no other glyphs");
     }
 
+    private static StoryProgress answered(final StoryRoute route) {
+        StoryProgress progress = new StoryProgress();
+        progress.chooseFirst(route.getFirstChoice());
+        progress.chooseSecond(route.getSecondChoice());
+        return progress;
+    }
+
     @Test
-    void onlyStageOneStartsWithAPilotLine() {
+    void thePilotSpeaksAtEveryStageButTheBossStages() {
         LanguageManager.setCurrentLanguage(Language.ENGLISH);
-        String line = StoryScript.stageIntroLine(1);
-        assertNotNull(line);
-        assertFalse(line.isBlank());
-        for (int stage = 2; stage <= StoryProgress.TOTAL_STAGES; stage++)
-            assertNull(StoryScript.stageIntroLine(stage), "stage " + stage);
+        for (StoryRoute route : StoryRoute.values()) {
+            StoryProgress progress = answered(route);
+            for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
+                String line = StoryScript.stageIntroLine(stage, progress);
+                boolean speaks = stage != StoryProgress.MID_BOSS_STAGE
+                        && stage != StoryProgress.FINAL_BOSS_STAGE;
+                assertEquals(speaks, line != null, route + ", stage " + stage);
+                if (line != null) {
+                    assertFalse(line.isBlank());
+                    for (char c : line.toCharArray())
+                        assertTrue(c < 128 || c == '\n',
+                                "only ASCII, the game font has no other glyphs");
+                }
+            }
+        }
+    }
+
+    @Test
+    void theLinesOfStageTwoFollowTheFirstAnswerAndTheOthersTheRoute() {
+        for (Language language : Language.values()) {
+            LanguageManager.setCurrentLanguage(language);
+            assertNotEquals(
+                    StoryScript.stageIntroLine(2, answered(StoryRoute.HYBRID)),
+                    StoryScript.stageIntroLine(2, answered(StoryRoute.HOMECOMING)));
+            // Both routes of one first answer say the same at stage 2.
+            assertEquals(
+                    StoryScript.stageIntroLine(2, answered(StoryRoute.HYBRID)),
+                    StoryScript.stageIntroLine(2, answered(StoryRoute.HUMAN_VICTORY)));
+            for (int stage = 4; stage <= 6; stage++) {
+                java.util.Set<String> lines = new java.util.HashSet<String>();
+                for (StoryRoute route : StoryRoute.values())
+                    lines.add(StoryScript.stageIntroLine(stage, answered(route)));
+                assertEquals(4, lines.size(), language + ", stage " + stage);
+            }
+        }
+    }
+
+    @Test
+    void theLinesNeedTheAnswersTheyDependOn() {
+        LanguageManager.setCurrentLanguage(Language.ENGLISH);
+        StoryProgress none = new StoryProgress();
+        assertNotNull(StoryScript.stageIntroLine(1, none));
+        assertNull(StoryScript.stageIntroLine(2, none));
+        assertNull(StoryScript.stageIntroLine(5, none));
+        StoryProgress firstOnly = new StoryProgress();
+        firstOnly.chooseFirst(0);
+        assertNotNull(StoryScript.stageIntroLine(2, firstOnly));
+        assertNull(StoryScript.stageIntroLine(5, firstOnly));
+    }
+
+    @Test
+    void thePilotSpeaksKoreanAtTheStagesToo() {
+        LanguageManager.setCurrentLanguage(Language.KOREAN);
+        assertEquals("ARGUS, 아직 안 끝난 거냐.",
+                StoryScript.stageIntroLine(6, answered(StoryRoute.HUMAN_VICTORY)));
+        assertEquals("피할 곳은 없다. 지휘함까지 일직선으로 뚫는다.",
+                StoryScript.stageIntroLine(2, answered(StoryRoute.HYBRID)));
     }
 
     @Test

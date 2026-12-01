@@ -199,6 +199,51 @@ public class LanguageManager {
                 + "출격하라.\"");
         addText("story.stage1Line", "Let's go wipe them all out.",
                 "놈들을 전부 쓸어버리자.");
+        // The pilot at stage 2, by the first answer.
+        addText("story.stage2.first0Line",
+                "Nowhere to hide. Straight through to the flagship.",
+                "피할 곳은 없다. 지휘함까지 일직선으로 뚫는다.");
+        addText("story.stage2.first1Line",
+                "Rescue signals through the asteroid debris. Hold on.",
+                "소행성 파편 사이로 구조 신호가 잡힌다. 조금만 버텨줘.");
+        // The pilot at stages 4 to 6, by the route: 1 absorb the core, 2 destroy
+        // the core, 3 escort the survivors home, 4 infiltrate the mothership.
+        addText("story.stage4.route1Line",
+                "Power is skyrocketing. But... the ship moves before I even think.",
+                "출력이 미친 듯이 올라간다. 그런데… 기체가 내 생각보다 먼저 움직여.");
+        addText("story.stage5.route1Line",
+                "A strange resonance echoes in my head. The core is calling something.",
+                "머릿속에서 이상한 울림이 들린다. 코어가 무언가를 부르고 있어.");
+        addText("story.stage6.route1Line",
+                "A massive bio-signature is closing in. Their queen... did she come herself?",
+                "거대한 생체 반응이 다가온다. 놈들의 여왕… 직접 온 건가.");
+        addText("story.stage4.route2Line",
+                "I don't need a monster's power. My skill and this ship are enough.",
+                "괴물의 힘 따윈 필요 없어. 내 실력과 이 기체면 충분하다.");
+        addText("story.stage5.route2Line",
+                "These remnants are stubborn. But why is the signal of the one I destroyed back?",
+                "잔당들이 끈질기네. 그런데 아까 부순 놈의 신호가 왜 다시 잡히지?");
+        addText("story.stage6.route2Line",
+                "ARGUS, aren't you finished yet?",
+                "ARGUS, 아직 안 끝난 거냐.");
+        addText("story.stage4.route3Line",
+                "I'll protect the transport. Not one shot gets past me before Earth orbit.",
+                "수송선은 내가 지킨다. 지구 궤도까지 단 한 발도 넘기지 않아.");
+        addText("story.stage5.route3Line",
+                "The pursuer behind us is too fast. It hasn't fallen away yet.",
+                "뒤에서 쫓아오는 반응이 너무 빨라. 아직 안 떨어져 나갔어.");
+        addText("story.stage6.route3Line",
+                "Earth is right ahead! Shake off that crazed pursuer and it's over.",
+                "지구가 눈앞이다! 저 미친 추격자만 떨쳐내면 끝이야.");
+        addText("story.stage4.route4Line",
+                "I entered the mothership on Sera's coordinates... Is this the right way?",
+                "세라가 알려준 좌표대로 모선에 진입했다. …정말 이 길로 가도 되는 걸까.");
+        addText("story.stage5.route4Line",
+                "Sera's route is spot on. But for an enemy mothership... it's too quiet inside.",
+                "세라의 경로가 정확해. 그런데 적의 모선이라기엔… 안쪽이 너무 조용하다.");
+        addText("story.stage6.route4Line",
+                "A huge energy source ahead. The mothership's heart... and its guardian is waking.",
+                "앞에 거대한 에너지원이 보인다. 모선의 심장… 그리고 그걸 지키는 무언가가 깨어나고 있어.");
         addText("story.question.first.text",
                 "Two signals at once. The position of the Swarm vanguard fleet, "
                 + "and a distress call from the Moon base.",

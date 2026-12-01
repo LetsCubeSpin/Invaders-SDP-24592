@@ -229,13 +229,17 @@ class StoryGameScreenTest {
     }
 
     @Test
-    void stagesWithoutALineShowTheTitleThenStartAtOnce() {
+    void stageTwoWaitsForThePilotAndStartsOnSpace() {
         GameScreen screen = story(2, StoryRoute.HYBRID);
         long now = System.currentTimeMillis();
         assertTrue(screen.isStoryIntroHolding());
-        screen.updateStoryIntro(false, now + 500);
-        assertTrue(screen.isStoryIntroHolding());
+        // It does not start by itself, however long it waits.
         screen.updateStoryIntro(false, now + 2000);
+        assertTrue(screen.isStoryIntroHolding());
+        // Space shows the rest of the line, and Space again starts the stage.
+        screen.updateStoryIntro(true, now + 2100);
+        screen.updateStoryIntro(false, now + 2150);
+        screen.updateStoryIntro(true, now + 2200);
         assertFalse(screen.isStoryIntroHolding());
     }
 
