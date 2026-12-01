@@ -1471,90 +1471,101 @@ public class GameScreen extends Screen {
         if (this.levelFinished)
             return;
         Set<Bullet> recyclable = new HashSet<Bullet>();
-        for (Bullet bullet : this.bullets) {
-            if (this.levelFinished) break;
-            if (bullet.isEnemyBullet()) {
-				for (PlayerSlot player : this.players) {
-					if (player.isAlive()
-							&& checkCollision(bullet, player.getShip())) {
-						recyclable.add(bullet);
-						damagePlayer(player, 1, PlayerHitSource.ENEMY_BULLET,
-								"Hit on player ship");
-						break;
-					}
-				}
-            } else {
-                for (EnemyShip enemyShip : this.enemyShipFormation) {
-                    if (!enemyShip.isDestroyed()
-                            && checkCollision(bullet, enemyShip)) {
-                        recyclable.add(bullet);
-                        if (!this.enemyShipFormation.hit(enemyShip))
-                            break;
-
-                        AudioManager.playSFX("audio/sfx/enemy_explosion.wav");
-                        this.score += enemyShip.getPointValue();
-                        floatingScoreHud.show(enemyShip);
-                        this.shipsDestroyed++;
-                        recordEnemyDefeat(enemyShip);
-                        this.particleSystem.spawnEnemyExplosion(
-                                enemyShip.getPositionX()
-                                        + enemyShip.getWidth() / 2,
-                                enemyShip.getPositionY()
-                                        + enemyShip.getHeight() / 2);
-                        tryDropGrenade(enemyShip);
-
-                        // --- SHIELD ITEM DROP ---
-                        if (!this.shieldDroppedThisLevel
-                                && this.shipType.isShieldCapable()) {
-                            boolean shouldDrop = (this.itemDropRandom.nextDouble() < 0.15)
-                                    || (this.enemyShipFormation.isEmpty());
-                            if (shouldDrop) {
-                                this.itemManager.spawnItem(
-                                        new ShieldItem(
-                                                enemyShip.getPositionX(),
-                                                enemyShip.getPositionY()
-                                        )
-                                );
-                                this.shieldDroppedThisLevel = true;
-                                this.logger.info("Shield item dropped from enemy ship at ("
-                                        + enemyShip.getPositionX() + ", "
-                                        + enemyShip.getPositionY() + ").");
-                            }
-                        }
-                        break;
-                    }
-                }
-
-                EnemyShip bonusShip = this.bonusEnemyManager.getShip();
-                if (!recyclable.contains(bullet) && this.bonusEnemyManager.isActive()
-                        && checkCollision(bullet, bonusShip)) {
-                    hitBonusShip(bonusShip);
-                    recyclable.add(bullet);
-                }
-
-                if (!recyclable.contains(bullet) && hitSummonedEnemy(bullet)) {
-                    recyclable.add(bullet);
-                }
-
-                // A bullet that already hit a ship cannot also hit the boss.
-                Boss boss = getBossOnScreen();
-                if (boss != null && !boss.isDefeated()
-                        && !recyclable.contains(bullet)
-                        && checkCollision(bullet, boss)) {
-                    damageBoss(getBossDamagePerBullet());
-                    recyclable.add(bullet);
-                }
-
-                // Every target above recycles the bullet that hit it, and a
-                // bullet hits at most one target.
-                if (recyclable.contains(bullet))
-                    publishBulletHit();
-            }
-        }
+        manageRegularBulletCollisions(recyclable);
         this.bullets.removeAll(recyclable);
         BulletPool.recycle(recyclable);
-        if (this.levelFinished) return;
+        if (this.levelFinished)
+            return;
 
+        manageBossBulletCollisions();
+        manageBossLaserCollisions();
+    }
+
+    private void manageRegularBulletCollisions(
+            final Set<Bullet> recyclable) {
+        for (Bullet bullet : this.bullets) {
+            if (this.levelFinished)
+                break;
+            if (bullet.isEnemyBullet()) {
+                collideEnemyBullet(bullet, recyclable);
+                continue;
+            }
+            collidePlayerBullet(bullet, recyclable);
+        }
+    }
+
+    private void collideEnemyBullet(final Bullet bullet,
+            final Set<Bullet> recyclable) {
+        for (PlayerSlot player : this.players) {
+            if (player.isAlive() && checkCollision(bullet, player.getShip())) {
+                recyclable.add(bullet);
+                damagePlayer(player, 1, PlayerHitSource.ENEMY_BULLET,
+                        "Hit on player ship");
+                break;
+            }
+        }
+    }
+
+    private void collidePlayerBullet(final Bullet bullet,
+            final Set<Bullet> recyclable) {
+        for (EnemyShip enemyShip : this.enemyShipFormation) {
+            if (!enemyShip.isDestroyed()
+                    && checkCollision(bullet, enemyShip)) {
+                recyclable.add(bullet);
+                if (!this.enemyShipFormation.hit(enemyShip))
+                    break;
+
+                AudioManager.playSFX("audio/sfx/enemy_explosion.wav");
+                this.score += enemyShip.getPointValue();
+                floatingScoreHud.show(enemyShip);
+                this.shipsDestroyed++;
+                recordEnemyDefeat(enemyShip);
+                this.particleSystem.spawnEnemyExplosion(
+                        enemyShip.getPositionX() + enemyShip.getWidth() / 2,
+                        enemyShip.getPositionY() + enemyShip.getHeight() / 2);
+                tryDropGrenade(enemyShip);
+
+                if (!this.shieldDroppedThisLevel
+                        && this.shipType.isShieldCapable()) {
+                    boolean shouldDrop =
+                            this.itemDropRandom.nextDouble() < 0.15
+                            || this.enemyShipFormation.isEmpty();
+                    if (shouldDrop) {
+                        this.itemManager.spawnItem(new ShieldItem(
+                                enemyShip.getPositionX(),
+                                enemyShip.getPositionY()));
+                        this.shieldDroppedThisLevel = true;
+                        this.logger.info("Shield item dropped from enemy ship at ("
+                                + enemyShip.getPositionX() + ", "
+                                + enemyShip.getPositionY() + ").");
+                    }
+                }
+                break;
+            }
+        }
+
+        EnemyShip bonusShip = this.bonusEnemyManager.getShip();
+        if (!recyclable.contains(bullet) && this.bonusEnemyManager.isActive()
+                && checkCollision(bullet, bonusShip)) {
+            hitBonusShip(bonusShip);
+            recyclable.add(bullet);
+        }
+
+        if (!recyclable.contains(bullet) && hitSummonedEnemy(bullet))
+            recyclable.add(bullet);
+
+        Boss boss = getBossOnScreen();
+        if (boss != null && !boss.isDefeated()
+                && !recyclable.contains(bullet) && checkCollision(bullet, boss)) {
+            damageBoss(getBossDamagePerBullet());
+            recyclable.add(bullet);
+        }
+
+        if (recyclable.contains(bullet))
+            publishBulletHit();
+    }
+
+    private void manageBossBulletCollisions() {
         Set<BossBullet> hitBossBullets = new HashSet<BossBullet>();
         for (BossBullet bossBullet : this.bossBullets) {
 			for (PlayerSlot player : this.players) {
@@ -1569,7 +1580,9 @@ public class GameScreen extends Screen {
 			}
         }
         this.bossBullets.removeAll(hitBossBullets);
+    }
 
+    private void manageBossLaserCollisions() {
 		Boss activeBoss = getBossOnScreen();
 		BossAttackSystem bossAttackSystem = this.bossManager.getAttackSystem();
 		if (activeBoss != null && !activeBoss.isDefeated()
