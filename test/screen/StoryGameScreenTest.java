@@ -87,7 +87,13 @@ class StoryGameScreenTest {
                     progress(StoryRoute.TRUCE), UnaryOperator.identity(), 448, 520, 60,
                     StoryDebugModifiers.defaults(), returning::get);
             previous.initialize();
-            previous.updateStoryIntro(false, System.currentTimeMillis() + 2000);
+            // Stage 7 of this route starts with OBELISK's line: Space shows
+            // all of it, and Space again starts the stage.
+            long now = System.currentTimeMillis() + 2000;
+            previous.updateStoryIntro(false, now);
+            previous.updateStoryIntro(true, now + 100);
+            previous.updateStoryIntro(false, now + 150);
+            previous.updateStoryIntro(true, now + 200);
             assertFalse(previous.isStoryIntroHolding());
             Boss activeBoss = boss(previous);
             int firstX = activeBoss.getPositionX();
@@ -223,13 +229,17 @@ class StoryGameScreenTest {
     }
 
     @Test
-    void stagesWithoutALineShowTheTitleThenStartAtOnce() {
+    void stageTwoWaitsForThePilotAndStartsOnSpace() {
         GameScreen screen = story(2, StoryRoute.HYBRID);
         long now = System.currentTimeMillis();
         assertTrue(screen.isStoryIntroHolding());
-        screen.updateStoryIntro(false, now + 500);
-        assertTrue(screen.isStoryIntroHolding());
+        // It does not start by itself, however long it waits.
         screen.updateStoryIntro(false, now + 2000);
+        assertTrue(screen.isStoryIntroHolding());
+        // Space shows the rest of the line, and Space again starts the stage.
+        screen.updateStoryIntro(true, now + 2100);
+        screen.updateStoryIntro(false, now + 2150);
+        screen.updateStoryIntro(true, now + 2200);
         assertFalse(screen.isStoryIntroHolding());
     }
 

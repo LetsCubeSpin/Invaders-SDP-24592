@@ -139,4 +139,52 @@ class StoryProgressTest {
         assertThrows(IllegalArgumentException.class,
                 () -> progress.weaponForStage(1, null));
     }
+
+    @Test
+    void theBossesThatSpeakAtStageThreeFollowTheFirstAnswer() {
+        assertEquals(0, answered(0, 0).portraitBossForStage(3));
+        assertEquals(0, answered(0, 1).portraitBossForStage(3));
+        assertEquals(1, answered(1, 0).portraitBossForStage(3));
+        assertEquals(1, answered(1, 1).portraitBossForStage(3));
+        StoryProgress firstOnly = new StoryProgress();
+        assertEquals(-1, firstOnly.portraitBossForStage(3));
+        firstOnly.chooseFirst(1);
+        assertEquals(1, firstOnly.portraitBossForStage(3));
+    }
+
+    @Test
+    void onlyArgusAndNoxAreEnhancedAtStageSeven() {
+        assertTrue(StoryProgress.isEnhancedBoss(7, 0));
+        assertTrue(StoryProgress.isEnhancedBoss(7, 1));
+        assertFalse(StoryProgress.isEnhancedBoss(7, 2));
+        assertFalse(StoryProgress.isEnhancedBoss(7, 3));
+        assertFalse(StoryProgress.isEnhancedBoss(3, 0));
+        assertFalse(StoryProgress.isEnhancedBoss(3, 1));
+    }
+
+    @Test
+    void argusAndNoxComeBackAtStageSevenOnTheRoutesThatEndWithThem() {
+        // Destroy the core: the final boss is the boss A, ARGUS.
+        assertEquals(0, answered(0, 1).portraitBossForStage(7));
+        // Escort the survivors home: the final boss is the boss B, NOX.
+        assertEquals(1, answered(1, 0).portraitBossForStage(7));
+        // The other two routes end with VESPERA and OBELISK.
+        assertEquals(2, answered(0, 0).portraitBossForStage(7));
+        assertEquals(3, answered(1, 1).portraitBossForStage(7));
+        StoryProgress firstOnly = new StoryProgress();
+        firstOnly.chooseFirst(0);
+        assertEquals(-1, firstOnly.portraitBossForStage(7));
+    }
+
+    @Test
+    void noBossSpeaksOnTheOtherStages() {
+        for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
+            if (stage != 3 && stage != 7) {
+                assertEquals(-1, answered(0, 1).portraitBossForStage(stage),
+                        "stage " + stage);
+            }
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> answered(0, 1).portraitBossForStage(8));
+    }
 }
