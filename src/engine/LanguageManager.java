@@ -54,7 +54,7 @@ public class LanguageManager {
         addText("settings.color", "Color","색상");
         addText("settings.changelanguage", "Change Language","언어 변경");
         addText("settings.back", "Back","뒤로");
-        addText("settings.instruction", "Up/Down: select  Space: confirm / Click", "위/아래: 선택  스페이스: 확인 / 클릭");
+        addText("settings.instruction", "Up/Down: select  Space/Click: confirm", "위/아래: 선택  스페이스/클릭: 확인");
         addText("settings.color.title","Ship Color","기체 색상");
         addText("settings.color.instruction.1stline","Change the %s ship's color(Up/Down)","%s 번째 기체의 색상 변경(위/아래)");
         addText("settings.color.instruction.2ndline.true","Enter: done","Enter 키: 완료");
@@ -78,6 +78,7 @@ public class LanguageManager {
         addText("mode.story", "Story Mode", "스토리 모드");
         addText("mode.custom", "Custom Level", "사용자 레벨");
         addText("mode.timeAttack", "Time Attack", "타임 어택");
+        addText("mode.instruction","Arrows + Enter/Space OR Point + Click","방향키 + 엔터/스페이스 또는 클릭");
         addText("players.title", "Select Players", "플레이어 선택");
         addText("players.one", "1 Player", "1인 플레이");
         addText("players.two", "2 Players (Co-op)", "2인 협동 플레이");
@@ -131,15 +132,13 @@ public class LanguageManager {
         addText("screen.go", "GO!", "시작!");
         addText("screen.bonusLife", "Bonus life!", "보너스 목숨!");
         addText("screen.highScores", "High Scores", "최고 점수");
-        addText("screen.highScoresHelp", "Press Space, Esc or click to return",
-                "스페이스, Esc 또는 클릭: 돌아가기");
+        addText("screen.highScoresHelp", "Press Space, Esc or click here to return",
+                "스페이스, Esc 또는 여기를 클릭: 돌아가기");
         addText("screen.newRecord", "New Record!", "신기록!");
         addText("screen.enterName", "Introduce name:", "이름을 입력하세요:");
         addText("screen.gameClear", "Game Clear", "게임 클리어");
         addText("screen.gameCleared", "Game Cleared!", "게임 클리어!");
         addText("screen.gameOver", "Game Over", "게임 오버");
-        addText("screen.continueExit", "Press Space to play again, Escape to exit",
-                "스페이스: 다시 하기, Esc: 나가기");
         addText("screen.stageFailed", "Stage %d Failed", "%d 스테이지 실패");
         addText("result.score", "Score %d", "점수 %d");
         addText("result.lives", "Lives remaining %d", "남은 목숨 %d");
@@ -148,9 +147,8 @@ public class LanguageManager {
         addText("result.newAchievements", "New achievements:", "새 도전 과제:");
         addText("result.achievementPage", "New achievements: %d/%d",
                 "새 도전 과제: %d/%d");
-        addText("result.controls", "Space: play again   Esc: menu   Click: choose",
-                "스페이스: 다시 하기   Esc: 메뉴   클릭: 선택");
         addText("hud.level", "LEVEL", "레벨");
+        addText("hud.wave","Wave ","웨이브 ");
         addText("custom.importedLevels", "Imported Levels: %d", "가져온 레벨: %d");
         addText("custom.import", "Import JSON", "JSON 가져오기");
         addText("custom.title", "Custom Level", "사용자 레벨");
@@ -174,6 +172,8 @@ public class LanguageManager {
         addText("story.chooseSide", "UP ARROW: FLY TO A SIDE",
                 "위쪽 방향키: 방향 선택");
         addText("story.pilotName", "PILOT", "조종사");
+        addText("story.narration.done","Space or click to continue","스페이스 키 또는 클릭: 계속 진행");
+        addText("story.narration.notdone","Space or click to skip text","스페이스 키 또는 클릭: 건너뛰기");
         addText("story.openingNarration",
                 "Year 2189.\n"
                 + "The defense line on Mars has fallen.\n"
