@@ -66,6 +66,22 @@ class RingBurstAdaptiveDifficultyTest {
     }
 
     @Test
+    void twoPlayerAssistanceRequiresOneSharedLifeAndOneLivingPlayer() {
+        SpecialAttack ring = new SpecialAttack.RingBurst(8000, 1000, 8, 3.5);
+        adjustment.update(1, false);
+        assertSpeed(fire(ring), 3.5);
+
+        adjustment.update(1, true);
+        assertSpeed(fire(ring), 1.75);
+
+        adjustment.update(1, false);
+        assertSpeed(fire(ring), 3.5);
+
+        adjustment.update(1, true);
+        assertSpeed(fire(ring), 1.75);
+    }
+
+    @Test
     void threeClearedStagesRestoreSpeedWhileOneLifeRemains() {
         SpecialAttack ring = new SpecialAttack.RingBurst(8000, 1000, 8, 3.5);
         adjustment.update(1);
