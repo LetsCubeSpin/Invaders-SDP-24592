@@ -38,6 +38,18 @@ public class DifficultyAdjustWhilePlaying {
 
     /*gets the current number of lives remaining and updates the difficulty adjustment state */
     public void update(int livesRemaining) {
+        update(livesRemaining, true);
+    }
+
+    /**
+     * Updates the adjustment only while the current player/life state is eligible.
+     */
+    public void update(final int livesRemaining,
+            final boolean adjustmentEligible) {
+        if (!adjustmentEligible) {
+            reset();
+            return;
+        }
         if (livesRemaining >= 2) {
             // the difficulty is recovered when the player has 2 or more lives remaining.
             tooLowLives = false;
