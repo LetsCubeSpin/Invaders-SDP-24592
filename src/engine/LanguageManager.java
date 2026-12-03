@@ -405,6 +405,11 @@ public class LanguageManager {
         addAchievement("no_items", "Bare Hands", "맨몸 비행",
                 "Clear a stage without using an item.",
                 "아이템을 사용하지 않고 스테이지를 클리어하세요.");
+        addAchievement("supply_runner", "Supply Runner", "보급 전문가",
+                "Use {target} items in total.", "누적 아이템 {target}개를 사용하세요.");
+        addAchievement("campaign_conqueror", "Campaign Conqueror", "캠페인 정복",
+                "Clear all {target} Campaign stages in one run.",
+                "한 게임에서 캠페인 {target}개 스테이지를 모두 클리어하세요.");
         addAchievement("endless_front", "Endless Front", "끝없는 전선",
                 "Reach {target} waves in one run.", "한 게임에서 웨이브 {target}개에 도달하세요.");
         addAchievement("high_scorer", "High Scorer", "고득점",

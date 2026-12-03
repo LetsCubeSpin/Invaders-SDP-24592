@@ -46,7 +46,7 @@ Every achievement is defined in `records.Achievement`, and adding one means addi
 ```java
 public static final Achievement SHARPSHOOTER = add(define("sharpshooter",
         "Sharpshooter", "Finish a run with {target}% accuracy (50+ shots).")
-        .run(Stat.ACCURACY_PERCENT, 50)
+        .run(Stat.ACCURACY_PERCENT, 50, 65, 80)
         .atLeast(Stat.SHOTS_FIRED, 50));
 ```
 
@@ -64,7 +64,36 @@ A definition has:
 
 When `GameScreen` receives `LevelCompletedEvent`, `RunSession.stageCleared` creates a `StageClear` with the stage's shots, hits, lives lost, bosses, items, enemies, waves and active seconds, counted from the moment the stage started, and keeps it with the run. A `stage` achievement is checked against it at once (`RecordsService.stageCleared`), so it unlocks even if the run is abandoned later. The stage clears are saved with the run record only when the run is completed, so a `stageTotal` achievement, checked when a run is completed, never counts the stages of an abandoned run. Progress for both comes from the saved stage clears. A `run` achievement whose stat and requirements only use enemies defeated and active seconds is also checked during play, as Ace Pilot is; any other `run` or `total` achievement is checked when a run is completed.
 
-Four examples show the parts: **Exterminator** has tiers for 100, 500 and 1000 enemies over every completed run, **Sharpshooter** needs 50% accuracy in a run with at least 50 shots, the hidden **Untouchable** needs a stage cleared without losing a life, and **Clean Sweep** has tiers for 10, 25 and 50 stages cleared without losing a life over every completed run.
+Four examples show the parts: **Exterminator** has tiers for 100, 500 and 1000 enemies over every completed run, **Sharpshooter** has tiers for 50%, 65% and 80% accuracy in a run with at least 50 shots, the hidden **Untouchable** needs a stage cleared without losing a life, and **Clean Sweep** has tiers for 10, 25 and 50 stages cleared without losing a life over every completed run.
+
+### Achievement List
+
+The game defines these achievements, listed in this order on the records page. Each achievement keeps separate progress for 1-player and 2-player runs; "1P only" and "2P only" mark those listed in one track. Names and conditions are translated in `engine.LanguageManager`.
+
+| ID | Name (English / Korean) | Condition | Scope | Targets | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `first_run` | First Flight / 첫 비행 | Complete your first run. | total | 1 | 1P only |
+| `first_enemy` | First Contact / 첫 교전 | Defeat your first enemy. | run | 1 | 1P only |
+| `twenty_enemies` | Ace Pilot / 에이스 파일럿 | Defeat 20 enemies in one run. | run | 20 | |
+| `sixty_seconds` | Still Flying / 계속 비행 중 | Survive 60 active seconds in one run. | run | 60 | |
+| `beat_high_score` | Top That / 기록을 넘어라 | Beat a previous run's high score. | run | 1 | |
+| `all_endings` | Every Ending / 모든 엔딩 | See all four story endings. | total | 4 | 1P only |
+| `better_together_campaign` | Better Together / (English only) | Clear all Campaign stages in one 2-player run. | run | 7 | 2P only |
+| `exterminator` | Exterminator / 섬멸자 | Defeat enemies in total. | total | 100 / 500 / 1000 | |
+| `sharpshooter` | Sharpshooter / 명사수 | Finish a run with the accuracy, with at least 50 shots. | run | 50% / 65% / 80% | |
+| `untouchable` | Untouchable / 무적 | Clear a stage without losing a life. | stage | 1 | Hidden, 1P only |
+| `clean_sweep` | Clean Sweep / 완벽한 클리어 | Clear stages without losing a life. | stageTotal | 10 / 25 / 50 | |
+| `boss_hunter` | Boss Hunter / 보스 사냥꾼 | Defeat bosses in total; Bronze is the first boss. | total | 1 / 5 / 15 | |
+| `flawless_boss` | Flawless Duel / 완벽한 보스전 | Clear a stage in which a boss was defeated without losing a life. | stage | 1 | Hidden |
+| `no_items` | Bare Hands / 맨몸 비행 | Clear a stage without using an item. Items are used when collected. | stage | 1 | |
+| `supply_runner` | Supply Runner / 보급 전문가 | Use items in total. | total | 10 / 50 / 100 | |
+| `campaign_conqueror` | Campaign Conqueror / 캠페인 정복 | Clear all Campaign stages in one 1-player run. | run | 7 | 1P only |
+| `endless_front` | Endless Front / 끝없는 전선 | Reach waves in one run, in any mode. | run | 10 / 20 / 30 | |
+| `high_scorer` | High Scorer / 고득점 | Score points in one run. | run | 2000 / 5000 / 10000 | |
+| `veteran` | Veteran / 베테랑 | Complete runs. | total | 10 / 25 / 50 | |
+| `long_flight` | Long Haul / 장기 비행 | Fly active seconds in total (30 minutes, 1 hour, 3 hours). | total | 1800 / 3600 / 10800 | |
+
+Campaign Conqueror and Better Together both count the distinct Campaign stages cleared in one completed run (`Stat.CAMPAIGN_STAGES_CLEARED`), which counts Campaign runs of either player mode; the track keeps 1-player and 2-player runs apart. Sharpshooter's first tier is its original 50% target under the same ID, so an earlier unlock loads as Bronze.
 
 The records page shows a `run` achievement's progress from the best counted run, and a `total` one's from every counted run added up. Both are rebuilt from the saved runs, so progress is not stored separately. When a run is completed, `run` achievements are checked against the best counted run, so a newly added achievement that an earlier run already reached unlocks then.
 
@@ -92,7 +121,9 @@ Verification on 2026-11-23: `testRecords`, `smokeTest` and `test` passed with 15
 
 The initial verification on 2026-10-15 ran with 60 Java source files, 104 records checks and 35 gameplay integration checks. Its checks call the actual collision handlers and cover normal and special enemies across the three defeat paths, repeated calls, shield absorption, Infinite Mode defeats/escapes/collisions, exclusion of countdowns and ending animations, abandonment, the 60-second achievement trigger, natural-death records, the I shortcut, and replay in both modes.
 
-The tests also cover recovery of 80 queued records after a separate process exits, achievement-threshold rechecks on the final frame, and profile protection. Offscreen renders produced by the actual drawing code were inspected for rankings, achievements, failure results, Infinite Mode results, and a Campaign victory summary with the five achievements of that time. Outputs are stored in the ignored `out/` directory. These checks do not establish that every stage has been manually played through, and the gameplay difficulty of the achievement targets, from the 20-defeat and 60-second thresholds to the tiers of Exterminator and Clean Sweep and Sharpshooter's 50% accuracy, has not been evaluated.
+The tests also cover recovery of 80 queued records after a separate process exits, achievement-threshold rechecks on the final frame, and profile protection. Offscreen renders produced by the actual drawing code were inspected for rankings, achievements, failure results, Infinite Mode results, and a Campaign victory summary with the five achievements of that time. Outputs are stored in the ignored `out/` directory. These checks do not establish that every stage has been manually played through, and the gameplay difficulty of the achievement targets, from the 20-defeat and 60-second thresholds to the tiers of Exterminator, Clean Sweep, Sharpshooter and the achievements added for KAN-43, has not been evaluated.
+
+The KAN-43 achievements (Boss Hunter, Flawless Duel, Bare Hands, Supply Runner, Campaign Conqueror, Endless Front, High Scorer, Veteran and Long Haul) and Sharpshooter's tiers are tested in `AchievementDefinitionTest.GameExamples` at each boundary, one below and at every target (for example 9 and 10 waves, 1999 and 2000 points), and each test checks that a later qualifying run or stage does not unlock the same tier again.
 
 ## Compatibility Boundaries and Team Workflow
 
