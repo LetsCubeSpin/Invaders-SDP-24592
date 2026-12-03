@@ -2,7 +2,7 @@ package entity;
 
 public enum BulletType {
     NORMAL(-6, 1,0),
-    RAPID(-6,2,1),
+    RAPID(-6,2,100),
     MULTI(-6,3,0);
 
     private final int speed;
