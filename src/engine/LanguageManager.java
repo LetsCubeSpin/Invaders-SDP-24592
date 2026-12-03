@@ -397,6 +397,23 @@ public class LanguageManager {
         addAchievement("clean_sweep", "Clean Sweep", "완벽한 클리어",
                 "Clear {target} stages without losing a life.",
                 "목숨을 잃지 않고 스테이지 {target}개를 클리어하세요.");
+        addAchievement("boss_hunter", "Boss Hunter", "보스 사냥꾼",
+                "Defeat {target} bosses in total.", "누적 보스 {target}기를 처치하세요.");
+        addAchievement("flawless_boss", "Flawless Duel", "완벽한 보스전",
+                "Clear a boss stage without losing a life.",
+                "목숨을 잃지 않고 보스 스테이지를 클리어하세요.");
+        addAchievement("no_items", "Bare Hands", "맨몸 비행",
+                "Clear a stage without using an item.",
+                "아이템을 사용하지 않고 스테이지를 클리어하세요.");
+        addAchievement("endless_front", "Endless Front", "끝없는 전선",
+                "Reach {target} waves in one run.", "한 게임에서 웨이브 {target}개에 도달하세요.");
+        addAchievement("high_scorer", "High Scorer", "고득점",
+                "Score {target} points in one run.", "한 게임에서 {target}점을 획득하세요.");
+        addAchievement("veteran", "Veteran", "베테랑",
+                "Complete {target} runs.", "게임을 {target}번 완료하세요.");
+        addAchievement("long_flight", "Long Haul", "장기 비행",
+                "Fly {target} active seconds in total.",
+                "누적 {target}초 동안 비행하세요.");
     }
 
 

@@ -490,6 +490,18 @@ class AchievementDefinitionTest {
                 return this;
             }
 
+            Play defeatBoss() {
+                this.events.publish(new event.BossDefeatedEvent(this.session.getRunId(),
+                        "boss-" + this.nextId++, event.DefeatedEnemyType.BOSS_A, 1000));
+                return this;
+            }
+
+            Play useItem() {
+                this.events.publish(new event.ItemUsedEvent(this.session.getRunId(),
+                        "item-" + this.nextId++, event.UsedItemType.ENERGY_SHIELD));
+                return this;
+            }
+
             /** Clears the stage, as GameScreen does on LevelCompletedEvent. */
             boolean clear() {
                 this.lastClear = this.session.stageCleared(System.nanoTime());
@@ -791,6 +803,125 @@ class AchievementDefinitionTest {
                 assertEquals("Untouchable", revealed.getTitle());
                 assertEquals("Clear a stage without losing a life.", revealed.getCondition());
                 assertNotNull(revealed.getLastUnlockTime());
+            } finally {
+                records.close();
+            }
+        }
+
+        /** A completed run with the given score, waves, bosses and active time. */
+        private RunRecord played(final String id, final long completed, final int score,
+                final int waves, final int bosses, final long activeMillis) {
+            return new RunRecord(id, RunMode.CAMPAIGN, score, 0, activeMillis, completed,
+                    new RunStats(1, waves, 0, 0, 1, bosses, 0));
+        }
+
+        @Test
+        void bossHunterAddsUpBossesOverEveryRun() {
+            RecordsService records = game();
+            try {
+                records.completeRun(played("a", 1, 0, 1, 1, 1000));
+                assertEquals("Boss Hunter (Bronze)",
+                        status(records, Achievement.BOSS_HUNTER).getTitle());
+                assertEquals("1/5", status(records, Achievement.BOSS_HUNTER).getProgressText());
+                records.completeRun(played("b", 2, 0, 1, 14, 1000));
+                assertEquals(3, records.getUnlockedTiers(Achievement.BOSS_HUNTER));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void flawlessDuelNeedsABossStageWithoutLosingALife() {
+            RecordsService records = game();
+            try {
+                Stages.Play play = new Stages.Play(records, "duel");
+                play.stage(1).clear();
+                play.stage(2).defeatBoss().hit().clear();
+                assertNull(records.getUnlockTime(Achievement.FLAWLESS_BOSS));
+                assertEquals("???", status(records, Achievement.FLAWLESS_BOSS).getTitle());
+
+                play.stage(3).defeatBoss().clear();
+                AchievementStatus revealed = status(records, Achievement.FLAWLESS_BOSS);
+                assertEquals("Flawless Duel", revealed.getTitle());
+                assertNotNull(revealed.getLastUnlockTime());
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void bareHandsNeedsAStageClearedWithoutItems() {
+            RecordsService records = game();
+            try {
+                Stages.Play play = new Stages.Play(records, "bare");
+                play.stage(1).useItem().clear();
+                assertNull(records.getUnlockTime(Achievement.NO_ITEMS));
+
+                play.stage(2).clear();
+                assertNotNull(records.getUnlockTime(Achievement.NO_ITEMS));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void endlessFrontUsesTheWavesOfOneRun() {
+            RecordsService records = game();
+            try {
+                records.completeRun(played("a", 1, 0, 9, 0, 1000));
+                records.completeRun(played("b", 2, 0, 9, 0, 1000));
+                assertEquals(0, records.getUnlockedTiers(Achievement.ENDLESS_FRONT));
+                assertEquals("9/10", status(records, Achievement.ENDLESS_FRONT).getProgressText());
+
+                records.completeRun(played("c", 3, 0, 20, 0, 1000));
+                assertEquals(2, records.getUnlockedTiers(Achievement.ENDLESS_FRONT));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void highScorerUsesTheScoreOfOneRun() {
+            RecordsService records = game();
+            try {
+                records.completeRun(played("a", 1, 1999, 1, 0, 1000));
+                records.completeRun(played("b", 2, 1999, 1, 0, 1000));
+                assertEquals(0, records.getUnlockedTiers(Achievement.HIGH_SCORER));
+
+                records.completeRun(played("c", 3, 10000, 1, 0, 1000));
+                assertEquals(3, records.getUnlockedTiers(Achievement.HIGH_SCORER));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void veteranCountsCompletedRuns() {
+            RecordsService records = game();
+            try {
+                for (int i = 0; i < 9; i++)
+                    records.completeRun(played("run-" + i, i + 1, 0, 1, 0, 1000));
+                records.startRun("abandoned");
+                records.abandonRun("abandoned");
+                assertEquals("9/10", status(records, Achievement.VETERAN).getProgressText());
+
+                records.completeRun(played("run-9", 10, 0, 1, 0, 1000));
+                assertEquals("Veteran (Bronze)", status(records, Achievement.VETERAN).getTitle());
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void longHaulAddsUpActiveSecondsOverEveryRun() {
+            RecordsService records = game();
+            try {
+                records.completeRun(played("a", 1, 0, 1, 0, 1_000_000));
+                assertEquals("1000/1800",
+                        status(records, Achievement.LONG_FLIGHT).getProgressText());
+                records.completeRun(played("b", 2, 0, 1, 0, 2_600_000));
+                assertEquals("Long Haul (Silver)",
+                        status(records, Achievement.LONG_FLIGHT).getTitle());
             } finally {
                 records.close();
             }
