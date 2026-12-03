@@ -103,10 +103,13 @@ public final class Achievement {
     public static final Achievement EXTERMINATOR = add(define("exterminator",
             "Exterminator", "Defeat {target} enemies in total.")
             .total(Stat.ENEMIES_DEFEATED, 100, 500, 1000));
-    /** A requirement: accuracy only counts in a run with enough shots. */
+    /**
+     * Tiers with a requirement: accuracy only counts in a run with enough
+     * shots. The first tier keeps the original 50% target and ID.
+     */
     public static final Achievement SHARPSHOOTER = add(define("sharpshooter",
             "Sharpshooter", "Finish a run with {target}% accuracy (50+ shots).")
-            .run(Stat.ACCURACY_PERCENT, 50)
+            .run(Stat.ACCURACY_PERCENT, 50, 65, 80)
             .atLeast(Stat.SHOTS_FIRED, 50));
     /** Hidden, for one stage: a cleared stage that never cost a life. */
     public static final Achievement UNTOUCHABLE = add(define("untouchable",
@@ -120,6 +123,47 @@ public final class Achievement {
             "Clean Sweep", "Clear {target} stages without losing a life.")
             .stageTotal(Stat.STAGES_CLEARED, 10, 25, 50)
             .atMost(Stat.TIMES_HIT, 0));
+    /** Tiers: bosses defeated over every completed run. */
+    public static final Achievement BOSS_HUNTER = add(define("boss_hunter",
+            "Boss Hunter", "Defeat {target} bosses in total.")
+            .total(Stat.BOSSES_DEFEATED, 1, 5, 15));
+    /** Hidden, for one stage: a boss stage cleared without losing a life. */
+    public static final Achievement FLAWLESS_BOSS = add(define("flawless_boss",
+            "Flawless Duel", "Clear a boss stage without losing a life.")
+            .stage(Stat.BOSSES_DEFEATED, 1)
+            .atMost(Stat.TIMES_HIT, 0)
+            .hidden());
+    /** For one stage: a stage cleared without using an item. */
+    public static final Achievement NO_ITEMS = add(define("no_items",
+            "Bare Hands", "Clear a stage without using an item.")
+            .stage(Stat.STAGES_CLEARED, 1)
+            .atMost(Stat.ITEMS_USED, 0));
+    /** Tiers: items used over every completed run. */
+    public static final Achievement SUPPLY_RUNNER = add(define("supply_runner",
+            "Supply Runner", "Use {target} items in total.")
+            .total(Stat.ITEMS_USED, 10, 50, 100));
+    /** Every Campaign stage in one 1-player run; Better Together is the 2-player one. */
+    public static final Achievement CAMPAIGN_CONQUEROR = add(define("campaign_conqueror",
+            "Campaign Conqueror", "Clear all {target} Campaign stages in one run.")
+            .run(Stat.CAMPAIGN_STAGES_CLEARED,
+                    CampaignStageData.getTotalStages())
+            .withoutTrack(AchievementTrack.TWO_PLAYERS));
+    /** Tiers: waves started in one run, in any mode. */
+    public static final Achievement ENDLESS_FRONT = add(define("endless_front",
+            "Endless Front", "Reach {target} waves in one run.")
+            .run(Stat.WAVES_REACHED, 10, 20, 30));
+    /** Tiers: final score of one run. */
+    public static final Achievement HIGH_SCORER = add(define("high_scorer",
+            "High Scorer", "Score {target} points in one run.")
+            .run(Stat.SCORE, 2000, 5000, 10000));
+    /** Tiers: completed runs. */
+    public static final Achievement VETERAN = add(define("veteran",
+            "Veteran", "Complete {target} runs.")
+            .total(Stat.RUNS_COMPLETED, 10, 25, 50));
+    /** Tiers: active seconds over every completed run (30 min, 1 h, 3 h). */
+    public static final Achievement LONG_FLIGHT = add(define("long_flight",
+            "Long Haul", "Fly {target} active seconds in total.")
+            .total(Stat.ACTIVE_SECONDS, 1800, 3600, 10800));
 
     private final String id;
     private final String name;

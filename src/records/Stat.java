@@ -46,7 +46,7 @@ public enum Stat {
      * requirements can use it.
      */
     ENDINGS_SEEN(Source.PROFILE, true, false),
-    /** Distinct stages cleared in a 2-player Campaign run. */
+    /** Distinct stages cleared in a Campaign run, in either player mode. */
     CAMPAIGN_STAGES_CLEARED(Source.RECORD, false, false),
     /** 1 for a cleared stage; for stage achievements only. */
     STAGES_CLEARED(Source.STAGE, true, true);
@@ -119,7 +119,7 @@ public enum Stat {
         case SCORE: return Math.max(0, run.getScore());
         case HIGH_SCORES_BEATEN: return beatHighScore ? 1 : 0;
         case CAMPAIGN_STAGES_CLEARED:
-            if (run.getMode() != RunMode.CAMPAIGN_2P)
+            if (!run.getMode().isCampaign())
                 return 0;
             boolean[] cleared = new boolean[CampaignStageData.getTotalStages() + 1];
             int count = 0;

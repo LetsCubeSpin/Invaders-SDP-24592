@@ -490,6 +490,18 @@ class AchievementDefinitionTest {
                 return this;
             }
 
+            Play defeatBoss() {
+                this.events.publish(new event.BossDefeatedEvent(this.session.getRunId(),
+                        "boss-" + this.nextId++, event.DefeatedEnemyType.BOSS_A, 1000));
+                return this;
+            }
+
+            Play useItem() {
+                this.events.publish(new event.ItemUsedEvent(this.session.getRunId(),
+                        "item-" + this.nextId++, event.UsedItemType.ENERGY_SHIELD));
+                return this;
+            }
+
             /** Clears the stage, as GameScreen does on LevelCompletedEvent. */
             boolean clear() {
                 this.lastClear = this.session.stageCleared(System.nanoTime());
@@ -791,6 +803,248 @@ class AchievementDefinitionTest {
                 assertEquals("Untouchable", revealed.getTitle());
                 assertEquals("Clear a stage without losing a life.", revealed.getCondition());
                 assertNotNull(revealed.getLastUnlockTime());
+            } finally {
+                records.close();
+            }
+        }
+
+        /** A completed Campaign run with the given values and no stage clears. */
+        private RunRecord played(final String id, final long completed, final int score,
+                final int waves, final int bosses, final int items, final long activeSeconds) {
+            return new RunRecord(id, RunMode.CAMPAIGN, score, 0, activeSeconds * 1000,
+                    completed, new RunStats(1, waves, 0, 0, 1, bosses, items));
+        }
+
+        /**
+         * Starts and completes a run, as Core does.
+         *
+         * @return the tiers of the achievement that this run unlocked, in order.
+         */
+        private List<Integer> unlockedBy(final RecordsService records,
+                final RunRecord record, final Achievement achievement) {
+            records.startRun(record.getRunId(), record.getMode());
+            records.completeRun(record);
+            return tiersIn(records.getCurrentRunUnlocks(), achievement);
+        }
+
+        private List<Integer> tiersIn(final List<AchievementUnlock> unlocks,
+                final Achievement achievement) {
+            List<Integer> tiers = new ArrayList<Integer>();
+            for (AchievementUnlock unlock : unlocks)
+                if (unlock.getAchievement() == achievement)
+                    tiers.add(Integer.valueOf(unlock.getTier()));
+            return tiers;
+        }
+
+        private List<Integer> tiers(final Integer... tiers) {
+            return Arrays.asList(tiers);
+        }
+
+        @Test
+        void bossHunterUnlocksEachTierOnceAtItsBossCount() {
+            RecordsService records = game();
+            try {
+                Achievement boss = Achievement.BOSS_HUNTER;
+                assertEquals(tiers(), unlockedBy(records, played("none", 1, 0, 1, 0, 0, 1), boss));
+                assertEquals("0/1", status(records, boss).getProgressText());
+                assertEquals(tiers(1), unlockedBy(records, played("first", 2, 0, 1, 1, 0, 1), boss));
+                assertEquals(tiers(), unlockedBy(records, played("4", 3, 0, 1, 3, 0, 1), boss));
+                assertEquals("4/5", status(records, boss).getProgressText());
+                assertEquals(tiers(2), unlockedBy(records, played("5", 4, 0, 1, 1, 0, 1), boss));
+                assertEquals(tiers(), unlockedBy(records, played("14", 5, 0, 1, 9, 0, 1), boss));
+                assertEquals(tiers(3), unlockedBy(records, played("15", 6, 0, 1, 1, 0, 1), boss));
+                assertEquals(tiers(), unlockedBy(records, played("more", 7, 0, 1, 5, 0, 1), boss));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void supplyRunnerUnlocksEachTierOnceAtItsItemCount() {
+            RecordsService records = game();
+            try {
+                Achievement items = Achievement.SUPPLY_RUNNER;
+                assertEquals(tiers(), unlockedBy(records, played("9", 1, 0, 1, 0, 9, 1), items));
+                assertEquals("9/10", status(records, items).getProgressText());
+                assertEquals(tiers(1), unlockedBy(records, played("10", 2, 0, 1, 0, 1, 1), items));
+                assertEquals(tiers(), unlockedBy(records, played("49", 3, 0, 1, 0, 39, 1), items));
+                assertEquals(tiers(2), unlockedBy(records, played("50", 4, 0, 1, 0, 1, 1), items));
+                assertEquals(tiers(), unlockedBy(records, played("99", 5, 0, 1, 0, 49, 1), items));
+                assertEquals(tiers(3), unlockedBy(records, played("100", 6, 0, 1, 0, 1, 1), items));
+                assertEquals(tiers(), unlockedBy(records, played("more", 7, 0, 1, 0, 9, 1), items));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void campaignConquerorNeedsEveryStageInOneSoloRun() {
+            RecordsService records = game();
+            try {
+                Achievement conqueror = Achievement.CAMPAIGN_CONQUEROR;
+                int all = campaign.CampaignStageData.getTotalStages();
+                assertFalse(conqueror.isAvailableOn(AchievementTrack.TWO_PLAYERS));
+                assertEquals(tiers(), unlockedBy(records,
+                        cleared("short", RunMode.CAMPAIGN, all - 1, 1), conqueror));
+                assertEquals((all - 1) + "/" + all,
+                        status(records, conqueror).getProgressText());
+                assertEquals(tiers(), unlockedBy(records,
+                        cleared("story", RunMode.STORY, all, 2), conqueror));
+                assertEquals(tiers(), unlockedBy(records,
+                        cleared("duo", RunMode.CAMPAIGN_2P, all, 3), conqueror));
+                assertEquals(0, records.getUnlockedTiers(conqueror));
+
+                assertEquals(tiers(1), unlockedBy(records,
+                        cleared("all", RunMode.CAMPAIGN, all, 4), conqueror));
+                assertEquals(tiers(), unlockedBy(records,
+                        cleared("again", RunMode.CAMPAIGN, all, 5), conqueror));
+                assertEquals(Long.valueOf(4), records.getUnlockTime(conqueror));
+                assertEquals(1, records.getUnlockedTiers(
+                        AchievementTrack.TWO_PLAYERS, Achievement.BETTER_TOGETHER));
+            } finally {
+                records.close();
+            }
+        }
+
+        /** A completed run that cleared stages 1 to the given stage. */
+        private RunRecord cleared(final String id, final RunMode mode,
+                final int stages, final long completed) {
+            List<StageClear> clears = new ArrayList<StageClear>();
+            for (int stage = 1; stage <= stages; stage++)
+                clears.add(new StageClear(stage, 0, 0, 0, 0, 0, 0, 0, 0));
+            return new RunRecord(id, mode, 0, 0, 1000, completed, RunStats.EMPTY, clears);
+        }
+
+        @Test
+        void sharpshooterTiersNeedFiftySixtyFiveAndEightyPercent() {
+            RecordsService records = game();
+            try {
+                Achievement aim = Achievement.SHARPSHOOTER;
+                assertEquals(tiers(1), unlockedBy(records, run("64", 1, 1, 100, 64, 1), aim));
+                assertEquals(tiers(2), unlockedBy(records, run("65", 2, 1, 100, 65, 1), aim));
+                assertEquals(tiers(), unlockedBy(records, run("79", 3, 1, 100, 79, 1), aim));
+                assertEquals("79/80", status(records, aim).getProgressText());
+                assertEquals(tiers(3), unlockedBy(records, run("80", 4, 1, 100, 80, 1), aim));
+                assertEquals(tiers(), unlockedBy(records, run("100", 5, 1, 100, 100, 1), aim));
+                assertEquals(tiers(), unlockedBy(records, run("few", 6, 1, 49, 49, 1), aim));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void flawlessDuelNeedsABossStageWithoutLosingALifeAndUnlocksOnce() {
+            RecordsService records = game();
+            try {
+                Achievement duel = Achievement.FLAWLESS_BOSS;
+                Stages.Play play = new Stages.Play(records, "duel");
+                play.stage(1).clear();
+                play.stage(2).defeatBoss().hit().clear();
+                assertNull(records.getUnlockTime(duel));
+                assertEquals("???", status(records, duel).getTitle());
+
+                play.stage(3).defeatBoss().clear();
+                play.stage(4).defeatBoss().clear();
+                assertEquals(tiers(1), tiersIn(records.getCurrentRunUnlocks(), duel));
+                assertEquals("Flawless Duel", status(records, duel).getTitle());
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void bareHandsNeedsAStageClearedWithoutItemsAndUnlocksOnce() {
+            RecordsService records = game();
+            try {
+                Stages.Play play = new Stages.Play(records, "bare");
+                play.stage(1).useItem().clear();
+                assertNull(records.getUnlockTime(Achievement.NO_ITEMS));
+
+                play.stage(2).clear();
+                play.stage(3).clear();
+                assertEquals(tiers(1), tiersIn(records.getCurrentRunUnlocks(),
+                        Achievement.NO_ITEMS));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void endlessFrontUsesTheWavesOfOneRun() {
+            RecordsService records = game();
+            try {
+                Achievement waves = Achievement.ENDLESS_FRONT;
+                assertEquals(tiers(), unlockedBy(records, played("9", 1, 0, 9, 0, 0, 1), waves));
+                assertEquals(tiers(), unlockedBy(records, played("9b", 2, 0, 9, 0, 0, 1), waves));
+                assertEquals("9/10", status(records, waves).getProgressText());
+                assertEquals(tiers(1), unlockedBy(records, played("10", 3, 0, 10, 0, 0, 1), waves));
+                assertEquals(tiers(), unlockedBy(records, played("19", 4, 0, 19, 0, 0, 1), waves));
+                assertEquals(tiers(2), unlockedBy(records, played("20", 5, 0, 20, 0, 0, 1), waves));
+                assertEquals(tiers(), unlockedBy(records, played("29", 6, 0, 29, 0, 0, 1), waves));
+                assertEquals(tiers(3), unlockedBy(records, played("30", 7, 0, 30, 0, 0, 1), waves));
+                assertEquals(tiers(), unlockedBy(records, played("40", 8, 0, 40, 0, 0, 1), waves));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void highScorerUsesTheScoreOfOneRun() {
+            RecordsService records = game();
+            try {
+                Achievement score = Achievement.HIGH_SCORER;
+                assertEquals(tiers(), unlockedBy(records, played("a", 1, 1999, 1, 0, 0, 1), score));
+                assertEquals(tiers(), unlockedBy(records, played("b", 2, 1999, 1, 0, 0, 1), score));
+                assertEquals(tiers(1), unlockedBy(records, played("c", 3, 2000, 1, 0, 0, 1), score));
+                assertEquals(tiers(), unlockedBy(records, played("d", 4, 4999, 1, 0, 0, 1), score));
+                assertEquals(tiers(2), unlockedBy(records, played("e", 5, 5000, 1, 0, 0, 1), score));
+                assertEquals(tiers(), unlockedBy(records, played("f", 6, 9999, 1, 0, 0, 1), score));
+                assertEquals(tiers(3), unlockedBy(records, played("g", 7, 10000, 1, 0, 0, 1), score));
+                assertEquals(tiers(), unlockedBy(records, played("h", 8, 20000, 1, 0, 0, 1), score));
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void veteranCountsCompletedRunsOnly() {
+            RecordsService records = game();
+            try {
+                Achievement veteran = Achievement.VETERAN;
+                List<Integer> unlocked = new ArrayList<Integer>();
+                for (int run = 1; run <= 51; run++) {
+                    if (run == 10) {
+                        records.startRun("abandoned");
+                        records.abandonRun("abandoned");
+                        assertEquals("9/10", status(records, veteran).getProgressText());
+                    }
+                    List<Integer> tiers = unlockedBy(records,
+                            played("run-" + run, run, 0, 1, 0, 0, 1), veteran);
+                    if (!tiers.isEmpty())
+                        unlocked.add(Integer.valueOf(run));
+                    assertEquals(run == 10 ? tiers(1) : run == 25 ? tiers(2)
+                            : run == 50 ? tiers(3) : tiers(), tiers, "run " + run);
+                }
+                assertEquals(Arrays.asList(10, 25, 50), unlocked);
+            } finally {
+                records.close();
+            }
+        }
+
+        @Test
+        void longHaulAddsUpActiveSecondsOverEveryRun() {
+            RecordsService records = game();
+            try {
+                Achievement time = Achievement.LONG_FLIGHT;
+                assertEquals(tiers(), unlockedBy(records, played("a", 1, 0, 1, 0, 0, 1799), time));
+                assertEquals("1799/1800", status(records, time).getProgressText());
+                assertEquals(tiers(1), unlockedBy(records, played("b", 2, 0, 1, 0, 0, 1), time));
+                assertEquals(tiers(), unlockedBy(records, played("c", 3, 0, 1, 0, 0, 1799), time));
+                assertEquals(tiers(2), unlockedBy(records, played("d", 4, 0, 1, 0, 0, 1), time));
+                assertEquals(tiers(), unlockedBy(records, played("e", 5, 0, 1, 0, 0, 7199), time));
+                assertEquals(tiers(3), unlockedBy(records, played("f", 6, 0, 1, 0, 0, 1), time));
+                assertEquals(tiers(), unlockedBy(records, played("g", 7, 0, 1, 0, 0, 600), time));
+                assertEquals("Long Haul (Gold)", status(records, time).getTitle());
             } finally {
                 records.close();
             }

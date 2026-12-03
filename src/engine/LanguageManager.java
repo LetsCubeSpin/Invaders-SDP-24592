@@ -387,6 +387,9 @@ public class LanguageManager {
                 "Beat a previous run's high score.", "이전 게임의 최고 점수를 넘으세요.");
         addAchievement("all_endings", "Every Ending", "모든 엔딩",
                 "See all four story endings.", "네 가지 스토리 엔딩을 모두 확인하세요.");
+        addAchievement("better_together_campaign", "Better Together", "함께라서 더 좋아",
+                "Clear all {target} Campaign stages in 2-player mode.",
+                "2인 모드로 캠페인 {target}개 스테이지를 모두 클리어하세요.");
         addAchievement("exterminator", "Exterminator", "섬멸자",
                 "Defeat {target} enemies in total.", "누적 적 {target}기를 처치하세요.");
         addAchievement("sharpshooter", "Sharpshooter", "명사수",
@@ -397,6 +400,28 @@ public class LanguageManager {
         addAchievement("clean_sweep", "Clean Sweep", "완벽한 클리어",
                 "Clear {target} stages without losing a life.",
                 "목숨을 잃지 않고 스테이지 {target}개를 클리어하세요.");
+        addAchievement("boss_hunter", "Boss Hunter", "보스 사냥꾼",
+                "Defeat {target} bosses in total.", "누적 보스 {target}기를 처치하세요.");
+        addAchievement("flawless_boss", "Flawless Duel", "완벽한 보스전",
+                "Clear a boss stage without losing a life.",
+                "목숨을 잃지 않고 보스 스테이지를 클리어하세요.");
+        addAchievement("no_items", "Bare Hands", "맨몸 비행",
+                "Clear a stage without using an item.",
+                "아이템을 사용하지 않고 스테이지를 클리어하세요.");
+        addAchievement("supply_runner", "Supply Runner", "보급 전문가",
+                "Use {target} items in total.", "누적 아이템 {target}개를 사용하세요.");
+        addAchievement("campaign_conqueror", "Campaign Conqueror", "캠페인 정복",
+                "Clear all {target} Campaign stages in one run.",
+                "한 게임에서 캠페인 {target}개 스테이지를 모두 클리어하세요.");
+        addAchievement("endless_front", "Endless Front", "끝없는 전선",
+                "Reach {target} waves in one run.", "한 게임에서 웨이브 {target}개에 도달하세요.");
+        addAchievement("high_scorer", "High Scorer", "고득점",
+                "Score {target} points in one run.", "한 게임에서 {target}점을 획득하세요.");
+        addAchievement("veteran", "Veteran", "베테랑",
+                "Complete {target} runs.", "게임을 {target}번 완료하세요.");
+        addAchievement("long_flight", "Long Haul", "장기 비행",
+                "Fly {target} active seconds in total.",
+                "누적 {target}초 동안 비행하세요.");
     }
 
 

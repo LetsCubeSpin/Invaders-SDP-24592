@@ -50,7 +50,7 @@ class AchievementTrackTest {
     void achievementCatalogsDifferByPlayerTrack() {
         assertEquals(Achievement.values().size() - 1,
                 Achievement.valuesFor(AchievementTrack.ONE_PLAYER).size());
-        assertEquals(Achievement.values().size() - 4,
+        assertEquals(Achievement.values().size() - 5,
                 Achievement.valuesFor(AchievementTrack.TWO_PLAYERS).size());
         assertFalse(Achievement.valuesFor(AchievementTrack.TWO_PLAYERS)
                 .contains(Achievement.FIRST_RUN));
