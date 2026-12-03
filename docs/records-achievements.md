@@ -68,7 +68,7 @@ Four examples show the parts: **Exterminator** has tiers for 100, 500 and 1000 e
 
 ### Achievement List
 
-The game defines these achievements, listed in this order on the records page. Each achievement keeps separate progress for 1-player and 2-player runs; "1P only" and "2P only" mark those listed in one track. Names and conditions are translated in `engine.LanguageManager`.
+The game defines these achievements, listed in this order on the records page. Each achievement keeps separate progress for 1-player and 2-player runs; "1P only" and "2P only" mark those listed in one track. Names and conditions are translated into Korean in `engine.LanguageManager`; `LanguageManagerTest` fails if an achievement lacks either language.
 
 | ID | Name (English / Korean) | Condition | Scope | Targets | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ The game defines these achievements, listed in this order on the records page. E
 | `sixty_seconds` | Still Flying / 계속 비행 중 | Survive 60 active seconds in one run. | run | 60 | |
 | `beat_high_score` | Top That / 기록을 넘어라 | Beat a previous run's high score. | run | 1 | |
 | `all_endings` | Every Ending / 모든 엔딩 | See all four story endings. | total | 4 | 1P only |
-| `better_together_campaign` | Better Together / (English only) | Clear all Campaign stages in one 2-player run. | run | 7 | 2P only |
+| `better_together_campaign` | Better Together / 함께라서 더 좋아 | Clear all Campaign stages in one 2-player run. | run | 7 | 2P only |
 | `exterminator` | Exterminator / 섬멸자 | Defeat enemies in total. | total | 100 / 500 / 1000 | |
 | `sharpshooter` | Sharpshooter / 명사수 | Finish a run with the accuracy, with at least 50 shots. | run | 50% / 65% / 80% | |
 | `untouchable` | Untouchable / 무적 | Clear a stage without losing a life. | stage | 1 | Hidden, 1P only |

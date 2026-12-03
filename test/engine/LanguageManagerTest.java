@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.prefs.Preferences;
 
+import records.Achievement;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class LanguageManagerTest {
 
@@ -36,6 +39,27 @@ class LanguageManagerTest {
                 LanguageManager.get("achievement.clean_sweep.name"));
         assertEquals("목숨을 잃지 않고 스테이지 {target}개를 클리어하세요.",
                 LanguageManager.get("achievement.clean_sweep.condition"));
+    }
+
+    @Test
+    void everyAchievementHasItsNameAndConditionInBothLanguages() {
+        for (Achievement achievement : Achievement.values()) {
+            String name = "achievement." + achievement.getId() + ".name";
+            String condition = "achievement." + achievement.getId() + ".condition";
+
+            LanguageManager.setCurrentLanguage(Language.ENGLISH);
+            assertEquals(achievement.getName(), LanguageManager.get(name), name);
+            String english = LanguageManager.get(condition);
+            assertEquals(achievement.getCondition(1), english.replace("{target}",
+                    Long.toString(achievement.getTarget(1))), condition);
+
+            LanguageManager.setCurrentLanguage(Language.KOREAN);
+            assertNotEquals(name, LanguageManager.get(name), name);
+            String korean = LanguageManager.get(condition);
+            assertNotEquals(condition, korean, condition);
+            assertEquals(english.contains("{target}"), korean.contains("{target}"),
+                    condition);
+        }
     }
 
     @Test

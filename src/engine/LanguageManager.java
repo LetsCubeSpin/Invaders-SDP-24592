@@ -387,6 +387,9 @@ public class LanguageManager {
                 "Beat a previous run's high score.", "이전 게임의 최고 점수를 넘으세요.");
         addAchievement("all_endings", "Every Ending", "모든 엔딩",
                 "See all four story endings.", "네 가지 스토리 엔딩을 모두 확인하세요.");
+        addAchievement("better_together_campaign", "Better Together", "함께라서 더 좋아",
+                "Clear all {target} Campaign stages in 2-player mode.",
+                "2인 모드로 캠페인 {target}개 스테이지를 모두 클리어하세요.");
         addAchievement("exterminator", "Exterminator", "섬멸자",
                 "Defeat {target} enemies in total.", "누적 적 {target}기를 처치하세요.");
         addAchievement("sharpshooter", "Sharpshooter", "명사수",
