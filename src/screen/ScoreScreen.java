@@ -2,11 +2,11 @@ package screen;
 
 import java.awt.event.KeyEvent;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import campaign.CampaignStageData;
-import engine.Cooldown;
 import engine.Core;
 import engine.GameState;
 import engine.LanguageManager;
@@ -15,7 +15,6 @@ import audio.AudioManager;
 import records.AchievementUnlock;
 import records.RecordsService;
 import records.RunStats;
-import java.util.ArrayList;
 
 /**
  * Implements the score screen.
@@ -29,10 +28,6 @@ public class ScoreScreen extends MenuScreen {
 	private static final int SELECTION_TIME = 200;
 	/** Maximum number of high scores. */
 	private static final int MAX_HIGH_SCORE_NUM = 7;
-	/** Code of first mayus character. */
-	private static final int FIRST_CHAR = 65;
-	/** Code of last mayus character. */
-	private static final int LAST_CHAR = 90;
 	/** How long each page of new achievements stays before the next. */
 	static final long ACHIEVEMENT_PAGE_MILLIS = 3000;
 
@@ -63,10 +58,8 @@ public class ScoreScreen extends MenuScreen {
 	private boolean isNewRecord;
 	/** Player name for record input. */
 	private char[] name;
-	/** Character of players name selected for change. */
-	private int nameCharSelected;
-	/** Time between changes in user selection. */
-	private Cooldown selectionCooldown;
+	/** Editable high-score name and its selection state. */
+	private final ScoreNameInput nameInput;
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -128,10 +121,7 @@ public class ScoreScreen extends MenuScreen {
 		this.livesRemaining = gameState.getLivesRemaining();
 		this.shipsDestroyed = gameState.getShipsDestroyed();
 		this.isNewRecord = false;
-		this.name = "AAA".toCharArray();
-		this.nameCharSelected = 0;
-		this.selectionCooldown = Core.getCooldown(SELECTION_TIME);
-		this.selectionCooldown.reset();
+		this.nameInput = new ScoreNameInput(Core.getCooldown(SELECTION_TIME));
 
 		try {
 			this.highScores = Core.getFileManager().loadHighScores();
@@ -192,69 +182,44 @@ public class ScoreScreen extends MenuScreen {
 
 		draw();
 		if (this.inputDelay.checkFinished()) {
-			if (backPressed || clicked == BACK) {
-				// Return to main menu.
-				AudioManager.playSFX("audio/sfx/menu_back.wav");
-				this.returnCode = 1;
-				this.isRunning = false;
-				if (this.isNewRecord)
-					saveScore();
-			} else if (confirmPressed || inputManager.isKeyDown(KeyEvent.VK_SPACE) || clicked == NEXT) {
-				// Play again.
-				AudioManager.playSFX("audio/sfx/menu_select.wav");
-				LanguageManager.resetToEnglish();
-				// The infinite mode (8) restarts itself instead of the campaign.
-				this.returnCode = this.infiniteMode ? 8 : 2;
-				this.isRunning = false;
-				if (this.isNewRecord)
-					saveScore();
-			}
-
-			if (isNewRecord && hovered >= 0) nameCharSelected = hovered;
-			if (isNewRecord && clicked >= 0) {
-				nameCharSelected = clicked;
-				name[clicked] = name[clicked] == LAST_CHAR ? FIRST_CHAR : (char) (name[clicked] + 1);
-				AudioManager.playSFX("audio/sfx/name_char_change.wav");
-			}
-			if (this.isNewRecord && this.selectionCooldown.checkFinished()) {
-				if (inputManager.isKeyDown(KeyEvent.VK_RIGHT)) {
-					this.nameCharSelected = this.nameCharSelected == 2 ? 0
-							: this.nameCharSelected + 1;
-					this.selectionCooldown.reset();
-					AudioManager.playSFX("audio/sfx/name_cursor_move.wav");
-				}
-				if (inputManager.isKeyDown(KeyEvent.VK_LEFT)) {
-					this.nameCharSelected = this.nameCharSelected == 0 ? 2
-							: this.nameCharSelected - 1;
-					this.selectionCooldown.reset();
-					AudioManager.playSFX("audio/sfx/name_cursor_move.wav");
-				}
-				if (inputManager.isKeyDown(KeyEvent.VK_UP)) {
-					this.name[this.nameCharSelected] =
-							(char) (this.name[this.nameCharSelected]
-									== LAST_CHAR ? FIRST_CHAR
-							: this.name[this.nameCharSelected] + 1);
-					this.selectionCooldown.reset();
-					AudioManager.playSFX("audio/sfx/name_char_change.wav");
-				}
-				if (inputManager.isKeyDown(KeyEvent.VK_DOWN)) {
-					this.name[this.nameCharSelected] =
-							(char) (this.name[this.nameCharSelected]
-									== FIRST_CHAR ? LAST_CHAR
-							: this.name[this.nameCharSelected] - 1);
-					this.selectionCooldown.reset();
-					AudioManager.playSFX("audio/sfx/name_char_change.wav");
-				}
-			}
+			handleNavigationInput();
+			handleNameInput();
 		}
 
+	}
+
+	/** Handles leaving the results screen or starting another run. */
+	private void handleNavigationInput() {
+		if (backPressed || clicked == BACK) {
+			// Return to main menu.
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+			this.returnCode = 1;
+			this.isRunning = false;
+			if (this.isNewRecord)
+				saveScore();
+		} else if (confirmPressed || inputManager.isKeyDown(KeyEvent.VK_SPACE) || clicked == NEXT) {
+			// Play again.
+			AudioManager.playSFX("audio/sfx/menu_select.wav");
+			LanguageManager.resetToEnglish();
+			// The infinite mode (8) restarts itself instead of the campaign.
+			this.returnCode = this.infiniteMode ? 8 : 2;
+			this.isRunning = false;
+			if (this.isNewRecord)
+				saveScore();
+		}
+	}
+
+	/** Handles mouse and keyboard input for a new high-score name. */
+	private void handleNameInput() {
+		if (this.isNewRecord)
+			this.nameInput.update(this.inputManager, this.hovered, this.clicked);
 	}
 
 	/**
 	 * Saves the score as a high score.
 	 */
 	private void saveScore() {
-		highScores.add(new Score(new String(this.name), score));
+		highScores.add(new Score(this.nameInput.getName(), score));
 		Collections.sort(highScores);
 		if (highScores.size() > MAX_HIGH_SCORE_NUM)
 			highScores.remove(highScores.size() - 1);
@@ -286,7 +251,8 @@ public class ScoreScreen extends MenuScreen {
         float accuracy = (float) this.accuracy;
         if (!this.runUnlocks.isEmpty()) {
             drawManager.drawAchievementResults(this,this.score,this.livesRemaining,
-                    this.shipsDestroyed,accuracy,this.isNewRecord,this.name,this.nameCharSelected,
+                    this.shipsDestroyed,accuracy,this.isNewRecord,
+                    this.nameInput.getCharacters(),this.nameInput.getSelectedPosition(),
                     this.runUnlocks,this.inputDelay.checkFinished(),
                     this.stageFailed && !this.infiniteMode ? this.level : 0, this.gameCleared,
                     this.modeLabel, achievementPage(this.runUnlocks.size(),
@@ -303,7 +269,8 @@ public class ScoreScreen extends MenuScreen {
         drawManager.drawModeLabel(this, this.modeLabel, this.isNewRecord);
 
 		if (this.isNewRecord)
-			drawManager.drawNameInput(this, this.name, this.nameCharSelected);
+			drawManager.drawNameInput(this, this.nameInput.getCharacters(),
+					this.nameInput.getSelectedPosition());
 
 		drawManager.completeDrawing(this);
 	}

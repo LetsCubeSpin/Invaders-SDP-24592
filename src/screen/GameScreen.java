@@ -2318,7 +2318,11 @@ public class GameScreen extends Screen {
      */
     private void manageGrenades() {
         boolean canHit = !this.levelFinished;
+        updateGrenades(canHit);
+        updateGrenadeFragments(canHit);
+    }
 
+    private void updateGrenades(final boolean canHit) {
         Set<Grenade> exploded = new HashSet<Grenade>();
         for (Grenade grenade : this.grenades) {
             grenade.update();
@@ -2348,7 +2352,9 @@ public class GameScreen extends Screen {
             }
         }
         this.grenades.removeAll(exploded);
+    }
 
+    private void updateGrenadeFragments(final boolean canHit) {
         boolean enemyDestroyed = false;
         Set<GrenadeFragment> expired = new HashSet<GrenadeFragment>();
         for (GrenadeFragment fragment : this.fragments) {
