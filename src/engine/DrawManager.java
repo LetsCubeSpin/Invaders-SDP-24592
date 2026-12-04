@@ -31,23 +31,13 @@ import screen.ShipColorScreen;
 import hud.FloatingScoreHud;
 import hud.AchievementToast;
 import hud.ItemStatus;
-import records.AchievementStatus;
 import records.AchievementTrack;
 import records.AchievementUnlock;
 import records.Achievement;
 import records.RecordsService;
-import records.RunRecord;
-import records.RunRecordFormatter;
-import records.CumulativeStats;
 import records.RunFilter;
 import records.RunOrder;
 import records.PlayerFilter;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Date;
 import java.util.Locale;
 import entity.Entity;
 import entity.Boss;
@@ -98,9 +88,6 @@ public final class DrawManager {
         return Math.max(1, (achievementCount + MAX_RESULT_ACHIEVEMENTS - 1)
                 / MAX_RESULT_ACHIEVEMENTS);
     }
-
-    private static final DateTimeFormatter ACHIEVEMENT_TIMESTAMP_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a", Locale.US);
 
     /**
      * Centers the complete achievement result block above the input prompt.
@@ -156,6 +143,8 @@ public final class DrawManager {
 
     /** Singleton instance of the class. */
     private static DrawManager instance;
+    /** Renders the records screen using this manager's shared drawing resources. */
+    private final RecordsRenderer recordsRenderer;
     /** Current frame. */
     private static Frame frame;
     /** FileManager instance. */
@@ -225,6 +214,90 @@ public final class DrawManager {
      * Private constructor.
      */
     private DrawManager() {
+        this.recordsRenderer = new RecordsRenderer(
+                new RecordsRenderer.DrawingSupport() {
+                    @Override
+                    public Graphics graphics() {
+                        return backBufferGraphics;
+                    }
+
+                    @Override
+                    public Font regularFont() {
+                        return fontRegular;
+                    }
+
+                    @Override
+                    public FontMetrics regularFontMetrics() {
+                        return fontRegularMetrics;
+                    }
+
+                    @Override
+                    public Font bigFont() {
+                        return fontBig;
+                    }
+
+                    @Override
+                    public FontMetrics bigFontMetrics() {
+                        return fontBigMetrics;
+                    }
+
+                    @Override
+                    public int recordsPageTop(final Screen screen) {
+                        return DrawManager.this.getRecordsPageTop(screen);
+                    }
+
+                    @Override
+                    public void drawCenteredRegularString(final Screen screen,
+                            final String text, final int y) {
+                        DrawManager.this.drawCenteredRegularString(screen, text, y);
+                    }
+
+                    @Override
+                    public void drawKeyHelp(final Screen screen, final int y,
+                            final int[] targets, final String... keysAndActions) {
+                        DrawManager.this.drawKeyHelp(screen, y, targets,
+                                keysAndActions);
+                    }
+
+                    @Override
+                    public boolean menuTextTarget(final Screen screen,
+                            final int id, final int x, final int baseline,
+                            final int width, final FontMetrics metrics) {
+                        return DrawManager.this.menuTextTarget(screen, id, x,
+                                baseline, width, metrics);
+                    }
+
+                    @Override
+                    public void drawColorGrid(final Color[][] pixels,
+                            final int x, final int y, final int scale) {
+                        DrawManager.this.drawColorGrid(pixels, x, y, scale);
+                    }
+
+                    @Override
+                    public void drawIcon(final Icon icon, final int x,
+                            final int y, final int scale) {
+                        DrawManager.this.drawIcon(icon, x, y, scale);
+                    }
+
+                    @Override
+                    public void drawDimmedIcon(final Icon icon, final int x,
+                            final int y, final int scale) {
+                        DrawManager.this.drawDimmedIcon(icon, x, y, scale);
+                    }
+
+                    @Override
+                    public String getAchievementTitle(
+                            final Achievement achievement, final int tier) {
+                        return DrawManager.this.getAchievementTitle(achievement, tier);
+                    }
+
+                    @Override
+                    public String getAchievementCondition(
+                            final Achievement achievement, final int tier) {
+                        return DrawManager.this.getAchievementCondition(
+                                achievement, tier);
+                    }
+                });
         fileManager = Core.getFileManager();
         logger = Core.getLogger();
         logger.info("Started loading resources.");
@@ -275,7 +348,6 @@ public final class DrawManager {
                 fontBig = big;
                 fontLanguage = selectedLanguage;
                 fontToast = null;
-                fontSmall = null;
                 fontKeyHelp = null;
             }else{
                 Font regular = fileManager.loadFont(14f);
@@ -284,7 +356,6 @@ public final class DrawManager {
                 fontBig = big;
                 fontLanguage = selectedLanguage;
                 fontToast = null;
-                fontSmall = null;
                 fontKeyHelp = null;
             }
         } catch (IOException e) {
@@ -2395,55 +2466,10 @@ public final class DrawManager {
         backBufferGraphics.drawString(title, x + iconWidth + RESULT_ICON_GAP, baseline);
     }
 
-    /** Side margin of the achievement rows on the records page. */
-    private static final int ACHIEVEMENT_MARGIN = 12;
-    /** Width of the icon column left of each achievement row. */
-    private static final int ACHIEVEMENT_ICON_COLUMN = 26;
-    /** Height of the progress bar between an achievement's name and condition. */
-    private static final int ACHIEVEMENT_BAR_HEIGHT = 3;
-    /** Smaller font for the achievement conditions; derived when first needed. */
-    private static Font fontSmall;
-
-    private Font smallFont() {
-        if (fontSmall == null)
-            fontSmall = fontRegular.deriveFont(12f);
-        return fontSmall;
-    }
-
-    /** Baseline of an achievement's condition below the baseline of its name. */
-    private int achievementConditionOffset() {
-        return fontRegularMetrics.getHeight() + ACHIEVEMENT_BAR_HEIGHT + 3;
-    }
-
-    /**
-     * Height of one achievement on the records page: its name, progress bar,
-     * condition and a gap.
-     */
-    private int achievementRowHeight() {
-        return achievementConditionOffset() + fontRegularMetrics.getHeight() + 6;
-    }
-
-    /** First baseline of the achievement rows, below the summary line. */
-    private int achievementListTop(final Screen screen) {
-        return getRecordsPageTop(screen) + fontRegularMetrics.getHeight() * 2;
-    }
-
-    /**
-     * @return how many achievements the records page shows at once; Up/Down
-     *         scrolls through the others.
-     */
     public int getAchievementsPerPage(final Screen screen) {
-        // Rows stop one line above the status line at the bottom.
-        int bottom = screen.getHeight() - fontRegularMetrics.getHeight() * 2;
-        // The condition of the last achievement must fit above it.
-        return Math.max(1, (bottom - achievementListTop(screen)
-                - achievementConditionOffset()) / achievementRowHeight() + 1);
+        return this.recordsRenderer.getAchievementsPerPage(screen);
     }
 
-    /**
-     * Draws the achievements of the records page from the first one shown:
-     * each with its medal or trophy, name, progress bar and condition.
-     */
     public void drawAchievementList(final Screen screen, final RecordsService service,
             final int firstShown) {
         drawAchievementList(screen, service, AchievementTrack.ONE_PLAYER,
@@ -2453,90 +2479,8 @@ public final class DrawManager {
     public void drawAchievementList(final Screen screen,
             final RecordsService service, final AchievementTrack track,
             final int firstShown) {
-        List<AchievementStatus> statuses = service.getAchievementStatuses(track);
-        int perPage = getAchievementsPerPage(screen);
-        int first = Math.max(0, Math.min(firstShown, statuses.size() - perPage));
-        int unlocked = 0;
-        for (AchievementStatus status : statuses)
-            if (status.isUnlocked())
-                unlocked++;
-        backBufferGraphics.setColor(Color.GRAY);
-        String summary = String.format(Locale.ROOT,
-                LanguageManager.get("records.achievementSummary"),
-                unlocked, statuses.size());
-        summary += "   " + LanguageManager.get("records.players") + ": "
-                + getAchievementTrackName(track);
-        if (statuses.size() > perPage)
-            summary += "   " + String.format(Locale.ROOT,
-                    LanguageManager.get("records.achievementScroll"), first + 1,
-                    Math.min(statuses.size(), first + perPage));
-        int top = getRecordsPageTop(screen);
-        drawCenteredRegularString(screen, summary, top);
-        drawKeyHelp(screen, top + fontRegularMetrics.getHeight(),
-                new int[] { PlayerRecordsScreen.PLAYER_FILTER, MenuScreen.NONE },
-                "P", LanguageManager.get("records.playerFilterHelp"),
-                "Up/Down", LanguageManager.get("records.select"));
-        int y = achievementListTop(screen);
-        for (int i = first; i < Math.min(statuses.size(), first + perPage); i++) {
-            drawAchievementRow(screen, statuses.get(i), y);
-            y += achievementRowHeight();
-        }
-    }
-
-    /** Draws one achievement row whose name sits on the given baseline. */
-    private void drawAchievementRow(final Screen screen, final AchievementStatus status,
-            final int y) {
-        int left = ACHIEVEMENT_MARGIN + ACHIEVEMENT_ICON_COLUMN;
-        int right = screen.getWidth() - ACHIEVEMENT_MARGIN;
-        // The icon is centered on the row's text, from the name to the condition.
-        int middle = y + achievementConditionOffset() / 2 - 4;
-        if (status.isUnlocked() && status.getAchievement().getTierCount() > 1)
-            drawColorGrid(RankBadge.forTier(status.getUnlockedTiers()),
-                    ACHIEVEMENT_MARGIN, middle - RankBadge.HEIGHT, 2);
-        else if (status.isUnlocked())
-            drawIcon(Icon.HIGH_SCORES, ACHIEVEMENT_MARGIN,
-                    middle - Icon.HIGH_SCORES.getHeight(), 2);
-        else
-            drawDimmedIcon(Icon.HIGH_SCORES, ACHIEVEMENT_MARGIN,
-                    middle - Icon.HIGH_SCORES.getHeight(), 2);
-
-        backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(status.isUnlocked() ? Color.GREEN : Color.WHITE);
-        backBufferGraphics.drawString(getAchievementStatusTitle(status), left, y);
-        // Complete achievements show when they were finished, the others
-        // their progress towards the next tier.
-        Long time = status.getLastUnlockTime();
-        String corner = status.isComplete() && time != null
-                ? ACHIEVEMENT_TIMESTAMP_FORMAT.format(
-                        Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
-                : status.getProgressText();
-        backBufferGraphics.setColor(status.isComplete() ? Color.GREEN : Color.LIGHT_GRAY);
-        backBufferGraphics.drawString(corner,
-                right - fontRegularMetrics.stringWidth(corner), y);
-
-        if (status.isRevealed()) {
-            int barTop = y + 4;
-            backBufferGraphics.setColor(Color.DARK_GRAY);
-            backBufferGraphics.fillRect(left, barTop, right - left, ACHIEVEMENT_BAR_HEIGHT);
-            backBufferGraphics.setColor(status.isComplete() ? Color.GREEN : Color.WHITE);
-            backBufferGraphics.fillRect(left, barTop,
-                    (int) Math.round((right - left) * status.getProgressFraction()),
-                    ACHIEVEMENT_BAR_HEIGHT);
-        }
-
-        backBufferGraphics.setFont(smallFont());
-        backBufferGraphics.setColor(Color.GRAY);
-        backBufferGraphics.drawString(getAchievementCondition(
-                status.getAchievement(), Math.min(status.getUnlockedTiers() + 1,
-                        status.getAchievement().getTierCount())), left,
-                y + achievementConditionOffset());
-    }
-
-    private String getAchievementStatusTitle(final AchievementStatus status) {
-        if (!status.isRevealed())
-            return status.getTitle();
-        return getAchievementTitle(status.getAchievement(),
-                status.getUnlockedTiers());
+        this.recordsRenderer.drawAchievementList(screen, service, track,
+                firstShown);
     }
 
     private String getAchievementTitle(final Achievement achievement,
@@ -2741,16 +2685,6 @@ public final class DrawManager {
                 0, 0, 0);
     }
 
-    /** First baseline below the tab bar and key help of the records page. */
-    private int getRecordsPageTop(final Screen screen) {
-        return screen.getHeight() / 6 + fontRegularMetrics.getHeight() * 2;
-    }
-
-    /** Tab names of the records page, in PlayerRecordsScreen TAB_ order. */
-    private static final String[] RECORDS_TAB_KEYS = {
-        "records.tabRuns", "records.tabAchievements", "records.tabStats"
-    };
-
     /**
      * Draws one tab of the records page below a bar naming every tab.
      *
@@ -2792,58 +2726,9 @@ public final class DrawManager {
             final RunFilter filter, final PlayerFilter playerFilter,
             final AchievementTrack achievementTrack, final int selectedRun,
             final int firstRun, final int firstAchievement) {
-        drawRecordsTabBar(screen, tab);
-        drawKeyHelp(screen, screen.getHeight() / 6,
-                new int[] { MenuScreen.NONE, MenuScreen.BACK },
-                "Left/Right", LanguageManager.get("records.changeTab"),
-                "Esc/Space", LanguageManager.get("records.back"));
-        if (tab == PlayerRecordsScreen.TAB_RECORDS)
-            drawRunList(screen, service.getRuns(order, filter, playerFilter),
-                    order, filter, playerFilter, selectedRun, firstRun);
-        else if (tab == PlayerRecordsScreen.TAB_ACHIEVEMENTS)
-            drawAchievementList(screen, service, achievementTrack,
-                    firstAchievement);
-        else
-            drawRecordsStats(screen, service);
-        backBufferGraphics.setColor(Color.GRAY);
-        String status = service.getSaveError();
-        String message = status == null
-                ? LanguageManager.get(service.getLoadWarning() == null
-                        ? "records.profileReady" : "records.profileRestored")
-                : LanguageManager.get(status.startsWith("Saving")
-                        ? "records.profileSaving" : "records.profileError");
-        drawCenteredRegularString(screen, message,
-                screen.getHeight() - fontRegularMetrics.getHeight());
-    }
-
-    /**
-     * Draws every tab name in a row, the current one green and underlined,
-     * in the big font when the row fits the screen.
-     */
-    private void drawRecordsTabBar(final Screen screen, final int tab) {
-        String[] tabs = getRecordsTabLabels();
-        boolean big = tabBarWidth(fontBigMetrics, tabs) <= screen.getWidth() - 16;
-        FontMetrics metrics = big ? fontBigMetrics : fontRegularMetrics;
-        backBufferGraphics.setFont(big ? fontBig : fontRegular);
-        int gap = metrics.stringWidth("  ");
-        int x = (screen.getWidth() - tabBarWidth(metrics, tabs)) / 2;
-        int y = screen.getHeight() / 9;
-        for (int i = 0; i < tabs.length; i++) {
-            int nameWidth = metrics.stringWidth(tabs[i]);
-            menuTextTarget(screen, i, x, y, nameWidth, metrics);
-            backBufferGraphics.setColor(i == tab ? Color.GREEN : Color.GRAY);
-            backBufferGraphics.drawString(tabs[i], x, y);
-            if (i == tab)
-                backBufferGraphics.fillRect(x, y + 4, nameWidth, 2);
-            x += nameWidth + gap;
-        }
-    }
-
-    private String[] getRecordsTabLabels() {
-        String[] labels = new String[RECORDS_TAB_KEYS.length];
-        for (int i = 0; i < RECORDS_TAB_KEYS.length; i++)
-            labels[i] = LanguageManager.get(RECORDS_TAB_KEYS[i]);
-        return labels;
+        this.recordsRenderer.drawRecordsPage(screen, service, tab, order,
+                filter, playerFilter, achievementTrack, selectedRun, firstRun,
+                firstAchievement);
     }
 
     /** Font of the key help on the records page; derived when first needed. */
@@ -2887,293 +2772,17 @@ public final class DrawManager {
         }
     }
 
-    /**
-     * Draws texts of different colors one after another, centered together.
-     *
-     * @param colorsAndTexts
-     *            Each Color followed by the String drawn in it.
-     */
-    private void drawCenteredSegments(final Screen screen, final int y,
-            final Object... colorsAndTexts) {
-        drawCenteredSegments(screen, y, fontRegular, colorsAndTexts);
-    }
-
-    /** Draws colored texts one after another in the given font, centered together. */
-    private void drawCenteredSegments(final Screen screen, final int y,
-            final Font font, final Object... colorsAndTexts) {
-        backBufferGraphics.setFont(font);
-        FontMetrics metrics = backBufferGraphics.getFontMetrics(font);
-        int width = 0;
-        for (int i = 1; i < colorsAndTexts.length; i += 2)
-            width += metrics.stringWidth((String) colorsAndTexts[i]);
-        int x = (screen.getWidth() - width) / 2;
-        for (int i = 0; i < colorsAndTexts.length; i += 2) {
-            String text = (String) colorsAndTexts[i + 1];
-            backBufferGraphics.setColor((Color) colorsAndTexts[i]);
-            backBufferGraphics.drawString(text, x, y);
-            x += metrics.stringWidth(text);
-        }
-    }
-
-    /**
-     * Draws a label from the left edge and its value up to the right edge,
-     * so the labels and values of a list line up.
-     */
-    private void drawLabelValue(final String label, final String value,
-            final int left, final int right, final int y) {
-        backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.drawString(label, left, y);
-        backBufferGraphics.drawString(value,
-                right - fontRegularMetrics.stringWidth(value), y);
-    }
-
-    /** @return width of the tab names in a row, two spaces apart. */
-    private static int tabBarWidth(final FontMetrics metrics, final String[] tabs) {
-        int width = metrics.stringWidth("  ") * (tabs.length - 1);
-        for (String name : tabs)
-            width += metrics.stringWidth(name);
-        return width;
-    }
-
-    /** Lines of run details below the run list: a summary and five rows. */
-    private static final int RUN_DETAIL_LINES = 6;
-
-    /** Baseline of the column names above the run list. */
-    private int runListTop(final Screen screen) {
-        return getRecordsPageTop(screen) + fontRegularMetrics.getHeight() * 5 / 2;
-    }
-
-    /** Baseline of the first line of the selected run's details. */
-    private int runDetailsTop(final Screen screen) {
-        return screen.getHeight() - fontRegularMetrics.getHeight() * (2 + RUN_DETAIL_LINES);
-    }
-
-    /**
-     * @return how many runs the records tab lists at once; Up/Down scrolls
-     *         through the others.
-     */
     public int getRunsPerPage(final Screen screen) {
-        int line = fontRegularMetrics.getHeight();
-        // Rows start one line below the column names and stop a line and a
-        // half above the details.
-        return Math.max(1, (runDetailsTop(screen) - line * 3 / 2
-                - (runListTop(screen) + line)) / line + 1);
+        return this.recordsRenderer.getRunsPerPage(screen);
     }
 
-    /**
-     * Draws the sorted, filtered runs from the first one shown and the
-     * details of the selected one.
-     */
-    private void drawRunList(final Screen screen, final List<RunRecord> runs,
-            final RunOrder order, final RunFilter filter,
-            final PlayerFilter playerFilter, final int selectedRun,
-            final int firstRun) {
-        int line = fontRegularMetrics.getHeight();
-        int y = getRecordsPageTop(screen);
-        int selected = Math.max(0, Math.min(selectedRun, runs.size() - 1));
-        String sortAndMode = LanguageManager.get("records.sort") + ": "
-                + getRunOrderName(order) + "   "
-                + LanguageManager.get("records.mode") + ": "
-                + getRunFilterName(filter) + "   "
-                + LanguageManager.get("records.players") + ": "
-                + getPlayerFilterName(playerFilter);
-        if (runs.isEmpty())
-            drawCenteredSegments(screen, y, Color.WHITE, sortAndMode);
-        else
-            drawCenteredSegments(screen, y, Color.WHITE, sortAndMode,
-                    Color.GRAY, "   " + (selected + 1) + "/" + runs.size());
-        drawKeyHelp(screen, y + line, new int[] { PlayerRecordsScreen.SORT,
-                PlayerRecordsScreen.FILTER, PlayerRecordsScreen.PLAYER_FILTER,
-                MenuScreen.NONE },
-                "J", LanguageManager.get("records.sortHelp"),
-                "K", LanguageManager.get("records.modeHelp"),
-                "P", LanguageManager.get("records.playerFilterHelp"),
-                "Up/Down", LanguageManager.get("records.select"));
-        if (runs.isEmpty()) {
-            backBufferGraphics.setColor(Color.GRAY);
-            String message = filter == RunFilter.ALL
-                    && playerFilter == PlayerFilter.ALL
-                    ? LanguageManager.get("records.noRuns")
-                    : String.format(LanguageManager.get("records.noFilteredRuns"),
-                            getRunFilterName(filter),
-                            getPlayerFilterName(playerFilter));
-            drawCenteredRegularString(screen, message, y + line * 3);
-            return;
-        }
-        int perPage = getRunsPerPage(screen);
-        int first = Math.max(0, Math.min(firstRun, runs.size() - perPage));
-        if (selected < first)
-            first = selected;
-        else if (selected >= first + perPage)
-            first = selected - perPage + 1;
-        y = runListTop(screen);
-        backBufferGraphics.setColor(Color.GRAY);
-        drawRunRow(screen, "#", LanguageManager.get("records.column.score"),
-                LanguageManager.get("records.column.mode"),
-                LanguageManager.get("records.column.date"), y);
-        DateFormat date = new SimpleDateFormat("yy-MM-dd HH:mm");
-        for (int i = first; i < Math.min(runs.size(), first + perPage); i++) {
-            RunRecord run = runs.get(i);
-            y += line;
-            backBufferGraphics.setColor(i == selected ? Color.GREEN : Color.WHITE);
-            if (screen instanceof MenuScreen menu)
-                menu.menuTarget(PlayerRecordsScreen.TAB_COUNT + i, 8, y - fontRegularMetrics.getAscent(),
-                        screen.getWidth() - 16, line);
-            drawRunRow(screen, Integer.toString(i + 1), Integer.toString(run.getScore()),
-                    getRunModeName(run.getMode()),
-                    date.format(new Date(run.getCompletionTimeMillis())), y);
-        }
-        drawSelectedRun(screen, runs.get(selected));
-    }
-
-    /** Draws one row of the run list in its four columns. */
-    private void drawRunRow(final Screen screen, final String number,
-            final String score, final String mode, final String date, final int y) {
-        int width = screen.getWidth();
-        backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.drawString(number,
-                width * 12 / 100 - fontRegularMetrics.stringWidth(number), y);
-        backBufferGraphics.drawString(score,
-                width * 33 / 100 - fontRegularMetrics.stringWidth(score), y);
-        backBufferGraphics.drawString(mode, width * 38 / 100, y);
-        backBufferGraphics.drawString(date,
-                width * 94 / 100 - fontRegularMetrics.stringWidth(date), y);
-    }
-
-    /** Draws the details of the selected run in two columns. */
-    private void drawSelectedRun(final Screen screen, final RunRecord run) {
-        int line = fontRegularMetrics.getHeight();
-        int y = runDetailsTop(screen);
-        backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredRegularString(screen, String.format(
-                LanguageManager.get("records.runSummary"),
-                run.getScore(), run.getEnemiesDefeated(),
-                formatPlayTime(run.getActiveDurationMillis())), y);
-        backBufferGraphics.setColor(Color.WHITE);
-        List<String> details = RunRecordFormatter.detailLines(run);
-        int rows = RUN_DETAIL_LINES - 1;
-        int width = screen.getWidth();
-        for (int i = 0; i < details.size(); i++) {
-            // Each detail line is "Label: value".
-            String[] parts = details.get(i).split(": ", 2);
-            boolean left = i < rows;
-            String value = parts.length > 1 ? parts[1] : "";
-            if ("Mode".equals(parts[0]))
-                value = getRunModeName(run.getMode());
-            drawLabelValue(getRunDetailLabel(parts[0]), value,
-                    width * (left ? 4 : 52) / 100, width * (left ? 45 : 96) / 100,
-                    y + line * (i % rows + 1));
-        }
-    }
-
-    private String getRunModeName(final records.RunMode mode) {
-        return LanguageManager.get("records.filter." + mode.name().toLowerCase(Locale.ROOT));
-    }
-
-    private String getRunFilterName(final RunFilter filter) {
-        return LanguageManager.get("records.filter." + filter.name().toLowerCase(Locale.ROOT));
-    }
-
-    private String getPlayerFilterName(final PlayerFilter filter) {
-        return LanguageManager.get("records.playerFilter."
-                + filter.name().toLowerCase(Locale.ROOT));
+    private int getRecordsPageTop(final Screen screen) {
+        return screen.getHeight() / 6 + fontRegularMetrics.getHeight() * 2;
     }
 
     private String getAchievementTrackName(final AchievementTrack track) {
         return LanguageManager.get("records.playerFilter."
                 + track.name().toLowerCase(Locale.ROOT));
-    }
-
-    private String getRunOrderName(final RunOrder order) {
-        return LanguageManager.get("records.order." + order.name().toLowerCase(Locale.ROOT));
-    }
-
-    private String getRunDetailLabel(final String label) {
-        switch (label) {
-        case "Mode": return LanguageManager.get("records.detail.mode");
-        case "Stage reached": return LanguageManager.get("records.detail.stage");
-        case "Waves reached": return LanguageManager.get("records.detail.waves");
-        case "Shots fired": return LanguageManager.get("records.detail.shots");
-        case "Hits": return LanguageManager.get("records.detail.hits");
-        case "Accuracy": return LanguageManager.get("records.detail.accuracy");
-        case "Times hit": return LanguageManager.get("records.detail.timesHit");
-        case "Bosses defeated": return LanguageManager.get("records.detail.bosses");
-        case "Items used": return LanguageManager.get("records.detail.items");
-        default: return label;
-        }
-    }
-
-    /** Draws the personal bests and the cumulative stats. */
-    private void drawRecordsStats(final Screen screen, final RecordsService service) {
-        int line = fontRegularMetrics.getHeight();
-        int y = getRecordsPageTop(screen);
-        backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredRegularString(screen, LanguageManager.get("records.personalBests"), y);
-        // Labels start and values end at the same place on every line.
-        int left = screen.getWidth() * 16 / 100;
-        int right = screen.getWidth() * 84 / 100;
-        backBufferGraphics.setColor(Color.WHITE);
-        if (service.getSinglePlayerRecordCount() == 0) {
-            drawCenteredRegularString(screen, LanguageManager.get("records.noRuns"), y + line);
-            y += line * 2;
-        } else {
-            drawLabelValue(LanguageManager.get("records.highestScore"),
-                    Integer.toString(service.getSinglePlayerHighestScore()),
-                    left, right, y + line);
-            drawLabelValue(LanguageManager.get("records.mostEnemies"),
-                    Integer.toString(service.getSinglePlayerMostEnemiesDefeated()),
-                    left, right, y + line * 2);
-            drawLabelValue(LanguageManager.get("records.longestSurvival"),
-                    formatPlayTime(service.getSinglePlayerLongestSurvivalMillis()),
-                    left, right, y + line * 3);
-            y += line * 4;
-        }
-        CumulativeStats stats = service.getSinglePlayerCumulativeStats();
-        String[][] totals = {
-                { LanguageManager.get("records.completedRuns"),
-                        Integer.toString(stats.getRunsCompleted()) },
-                { LanguageManager.get("records.enemiesDefeated"),
-                        Long.toString(stats.getEnemiesDefeated()) },
-                { LanguageManager.get("records.playTime"),
-                        formatPlayTime(stats.getActiveDurationMillis()) },
-                { LanguageManager.get("records.stagesCleared"),
-                        Long.toString(stats.getStagesCleared()) },
-                { LanguageManager.get("records.endingsSeen"),
-                        stats.getEndingsSeen() + "/" + stats.getEndingCount() },
-                { LanguageManager.get("records.shotsFired"),
-                        Long.toString(stats.getShotsFired()) },
-                { LanguageManager.get("records.hits"), stats.getHits() + String.format(java.util.Locale.ROOT,
-                        " (%.1f%%)", stats.getAccuracy() * 100) },
-                { LanguageManager.get("records.timesHit"),
-                        Long.toString(stats.getTimesHit()) },
-                { LanguageManager.get("records.bossesDefeated"),
-                        Long.toString(stats.getBossesDefeated()) },
-                { LanguageManager.get("records.itemsUsed"),
-                        Long.toString(stats.getItemsUsed()) } };
-        y += line;
-        backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredRegularString(screen, LanguageManager.get("records.totals"), y);
-        backBufferGraphics.setColor(Color.WHITE);
-        for (String[] total : totals) {
-            y += line;
-            drawLabelValue(total[0], total[1], left, right, y);
-        }
-    }
-
-    /**
-     * @return play time such as 42.5s, 3m 07s or 2h 05m; shorter values
-     *         keep the tenths of a second.
-     */
-    private static String formatPlayTime(final long millis) {
-        long seconds = millis / 1000;
-        if (seconds < 60)
-            return String.format(Locale.ROOT, LanguageManager.get("time.seconds"),
-                    millis / 1000.0);
-        if (seconds < 3600)
-            return String.format(Locale.ROOT, LanguageManager.get("time.minutesSeconds"),
-                    seconds / 60, seconds % 60);
-        return String.format(Locale.ROOT, LanguageManager.get("time.hoursMinutes"),
-                seconds / 3600, seconds / 60 % 60);
     }
 
     /**
