@@ -171,77 +171,8 @@ public final class Core {
                 returnCode = playTimeAttack(width, height);
                 break;
 			case 2:
-				// The selected ship decides how many lives the run starts with.
-				LOGGER.info("Selected ship: " + selectedShip.getName());
-
-					// Campaign lives belong to the run; in 2P, start at one and cap at two.
-					int campaignMaxLives = playerCount == 2 ? 2
-							: selectedShip.getMaxLives();
-					int startingLives = playerCount == 2 ? 1 : campaignMaxLives;
-					gameState = new GameState(1, 0, startingLives,
-							0, 0);
-					// Game & score.
-					RunSession runSession = new RunSession(UUID.randomUUID().toString(),
-							playerCount == 2 ? RunMode.CAMPAIGN_2P
-									: RunMode.CAMPAIGN);
-					recordsService.startRun(runSession.getRunId(),
-							runSession.getMode());
-					do {
-						// Award one team life at the usual milestones, up to this mode's cap.
-						boolean bonusLife = gameState.getLevel()
-								% EXTRA_LIFE_FRECUENCY == 0
-								&& gameState.getLivesRemaining() < campaignMaxLives;
-
-						currentScreen = new GameScreen(gameState,
-								applyDifficulty(CampaignStageData
-										.getStageSettings(gameState.getLevel())),
-								bonusLife, width, height, FPS, selectedShip,
-								runSession, playerCount);
-						LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
-								+ " game screen at " + FPS + " fps.");
-						frame.setScreen(currentScreen);
-						LOGGER.info("Closing game screen.");
-
-						boolean stageCleared = ((GameScreen) currentScreen).isStageCleared();
-						gameState = ((GameScreen) currentScreen).getGameState();
-
-						if (!stageCleared) {
-							LOGGER.info("Stage " + gameState.getLevel()
-									+ " failed. Not advancing.");
-							break;
-						}
-
-						CampaignManager.updateMaxCampaignStage(
-								Math.min(gameState.getLevel() + 1,
-										CampaignStageData.getTotalStages()));
-						LOGGER.info("Highest Stage is: " + CampaignManager.getMaxCampaignStage());
-
-						gameState = new GameState(gameState.getLevel() + 1,
-								gameState.getScore(),
-								gameState.getLivesRemaining(),
-								gameState.getBulletsShot(),
-								gameState.getShipsDestroyed());
-
-					} while (gameState.getLivesRemaining() > 0
-							&& gameState.getLevel() <= CampaignStageData.getTotalStages());
-
-					RunRecord completedRun = runSession.finish(gameState.getScore(),
-							gameState.getShipsDestroyed(), System.currentTimeMillis());
-					if (recordsService.completeRun(completedRun))
-						LOGGER.info("Completed run recorded:\n" + RunRecordFormatter.format(completedRun));
-
-					LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
-							+ " score screen at " + FPS + " fps, with a score of "
-							+ gameState.getScore() + ", "
-							+ gameState.getLivesRemaining() + " lives remaining, "
-							+ gameState.getBulletsShot() + " bullets shot and "
-							+ gameState.getShipsDestroyed() + " ships destroyed.");
-					currentScreen = new ScoreScreen(width, height, FPS, gameState,
-							false, recordsService.getCurrentRunUnlocks(),
-							runSession.getStats());
-					returnCode = frame.setScreen(currentScreen);
-					LOGGER.info("Closing score screen.");
-					break;
+				returnCode = playCampaign(selectedShip, width, height, playerCount);
+				break;
 				case 3:
 					// High scores.
 					currentScreen = new HighScoreScreen(width, height, FPS);
@@ -271,37 +202,7 @@ public final class Core {
 					returnCode = frame.setScreen(currentScreen);
 					break;
 				case 8:
-					// Infinite mode & score.
-					RunSession infiniteSession = new RunSession(UUID.randomUUID().toString(),
-							playerCount == 2 ? RunMode.INFINITE_2P
-									: RunMode.INFINITE);
-					recordsService.startRun(infiniteSession.getRunId(),
-							infiniteSession.getMode());
-					currentScreen = new InfiniteGameScreen(gameState, width, height,
-							FPS, infiniteSession, playerCount);
-					LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
-							+ " infinite game screen at " + FPS + " fps.");
-					frame.setScreen(currentScreen);
-					LOGGER.info("Closing infinite game screen.");
-
-					gameState = ((InfiniteGameScreen) currentScreen).getGameState();
-					if (!((InfiniteGameScreen) currentScreen).isAbandoned()) {
-						RunRecord infiniteRecord = infiniteSession.finish(gameState.getScore(),
-								gameState.getShipsDestroyed(), System.currentTimeMillis());
-						recordsService.completeRun(infiniteRecord);
-					}
-
-					LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
-							+ " score screen at " + FPS + " fps, with a score of "
-							+ gameState.getScore() + ", "
-							+ gameState.getBulletsShot() + " bullets shot and "
-							+ gameState.getShipsDestroyed() + " ships destroyed.");
-					// Infinite mode score screen, Space plays infinite mode again.
-					currentScreen = new ScoreScreen(width, height, FPS, gameState,
-							true, recordsService.getCurrentRunUnlocks(),
-							infiniteSession.getStats());
-					returnCode = frame.setScreen(currentScreen);
-					LOGGER.info("Closing score screen.");
+					returnCode = playInfiniteMode(gameState, width, height, playerCount);
 					break;
 				case 15:
 					// Story mode & score.
@@ -319,6 +220,103 @@ public final class Core {
 		fileHandler.flush();
 		fileHandler.close();
 		System.exit(0);
+	}
+
+	private static int playCampaign(final ShipType selectedShip, final int width,
+			final int height, final int playerCount) {
+		LOGGER.info("Selected ship: " + selectedShip.getName());
+
+		int campaignMaxLives = playerCount == 2 ? 2 : selectedShip.getMaxLives();
+		int startingLives = playerCount == 2 ? 1 : campaignMaxLives;
+		GameState gameState = new GameState(1, 0, startingLives, 0, 0);
+		RunSession runSession = new RunSession(UUID.randomUUID().toString(),
+				playerCount == 2 ? RunMode.CAMPAIGN_2P : RunMode.CAMPAIGN);
+		recordsService.startRun(runSession.getRunId(), runSession.getMode());
+		do {
+			boolean bonusLife = gameState.getLevel() % EXTRA_LIFE_FRECUENCY == 0
+					&& gameState.getLivesRemaining() < campaignMaxLives;
+
+			currentScreen = new GameScreen(gameState,
+					applyDifficulty(CampaignStageData.getStageSettings(
+							gameState.getLevel())),
+					bonusLife, width, height, FPS, selectedShip, runSession,
+					playerCount);
+			LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+					+ " game screen at " + FPS + " fps.");
+			frame.setScreen(currentScreen);
+			LOGGER.info("Closing game screen.");
+
+			boolean stageCleared = ((GameScreen) currentScreen).isStageCleared();
+			gameState = ((GameScreen) currentScreen).getGameState();
+			if (!stageCleared) {
+				LOGGER.info("Stage " + gameState.getLevel()
+						+ " failed. Not advancing.");
+				break;
+			}
+
+			CampaignManager.updateMaxCampaignStage(
+					Math.min(gameState.getLevel() + 1,
+							CampaignStageData.getTotalStages()));
+			LOGGER.info("Highest Stage is: "
+					+ CampaignManager.getMaxCampaignStage());
+
+			gameState = new GameState(gameState.getLevel() + 1,
+					gameState.getScore(), gameState.getLivesRemaining(),
+					gameState.getBulletsShot(), gameState.getShipsDestroyed());
+		} while (gameState.getLivesRemaining() > 0
+				&& gameState.getLevel() <= CampaignStageData.getTotalStages());
+
+		RunRecord completedRun = runSession.finish(gameState.getScore(),
+				gameState.getShipsDestroyed(), System.currentTimeMillis());
+		if (recordsService.completeRun(completedRun))
+			LOGGER.info("Completed run recorded:\n"
+					+ RunRecordFormatter.format(completedRun));
+
+		LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+				+ " score screen at " + FPS + " fps, with a score of "
+				+ gameState.getScore() + ", "
+				+ gameState.getLivesRemaining() + " lives remaining, "
+				+ gameState.getBulletsShot() + " bullets shot and "
+				+ gameState.getShipsDestroyed() + " ships destroyed.");
+		currentScreen = new ScoreScreen(width, height, FPS, gameState,
+				false, recordsService.getCurrentRunUnlocks(),
+				runSession.getStats());
+		int returnCode = frame.setScreen(currentScreen);
+		LOGGER.info("Closing score screen.");
+		return returnCode;
+	}
+
+	private static int playInfiniteMode(GameState gameState, final int width,
+			final int height, final int playerCount) {
+		RunSession infiniteSession = new RunSession(UUID.randomUUID().toString(),
+				playerCount == 2 ? RunMode.INFINITE_2P : RunMode.INFINITE);
+		recordsService.startRun(infiniteSession.getRunId(),
+				infiniteSession.getMode());
+		currentScreen = new InfiniteGameScreen(gameState, width, height, FPS,
+				infiniteSession, playerCount);
+		LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+				+ " infinite game screen at " + FPS + " fps.");
+		frame.setScreen(currentScreen);
+		LOGGER.info("Closing infinite game screen.");
+
+		gameState = ((InfiniteGameScreen) currentScreen).getGameState();
+		if (!((InfiniteGameScreen) currentScreen).isAbandoned()) {
+			RunRecord infiniteRecord = infiniteSession.finish(gameState.getScore(),
+					gameState.getShipsDestroyed(), System.currentTimeMillis());
+			recordsService.completeRun(infiniteRecord);
+		}
+
+		LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
+				+ " score screen at " + FPS + " fps, with a score of "
+				+ gameState.getScore() + ", "
+				+ gameState.getBulletsShot() + " bullets shot and "
+				+ gameState.getShipsDestroyed() + " ships destroyed.");
+		currentScreen = new ScoreScreen(width, height, FPS, gameState,
+				true, recordsService.getCurrentRunUnlocks(),
+				infiniteSession.getStats());
+		int returnCode = frame.setScreen(currentScreen);
+		LOGGER.info("Closing score screen.");
+		return returnCode;
 	}
 
 	/** Shows the story opening narration and returns when the player is done. */
