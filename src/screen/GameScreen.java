@@ -206,7 +206,8 @@ public class GameScreen extends Screen {
     /** Number of players selected for this run. */
     private final int playerCount;
 	private List<PlayerSlot> players;
-	private final PlayerControls playerControls = new PlayerControls();
+    private PlayerShipControls playerShipControls;
+    private final PlayerControls playerControls = new PlayerControls();
 	private int sharedLives;
 	private int maxSharedLives;
     /** Bonus enemy ship that appears sometimes. */
@@ -799,6 +800,9 @@ public class GameScreen extends Screen {
 		this.bossBullets = new HashSet<BossBullet>();
         this.summonedEnemies = new ArrayList<EnemyShip>();
 		this.bossManager = new BossManager();
+		this.playerShipControls = new PlayerShipControls(this.inputManager,
+				this.players, this.bullets, this.width,
+				this::recordPlayerShots);
 		this.bossManager.connectGameplayEvents(this.recordsEvents, getActiveRunId());
 		// Logs boss events for debugging.
 		this.bossManager.getEventManager().addListener(
@@ -940,10 +944,16 @@ public class GameScreen extends Screen {
 	}
 
 	private void updatePlayerInput() {
-		this.playerControls.update();
+		int initialX = this.ship.getPositionX();
+		this.playerShipControls.updatePrimaryPlayer();
+		if (this.ship.getPositionX() != initialX)
+			this.clampShipPosition();
+		this.playerControls.updatePrimaryPlayer();
+		updateSecondaryPlayerControls();
 	}
 
 	private void updateSecondaryPlayerControls() {
+		this.playerShipControls.updateSecondaryPlayers();
 		this.playerControls.updateSecondaryPlayers();
 	}
 
@@ -2040,6 +2050,11 @@ public class GameScreen extends Screen {
         this.eventRecorder.publishShotFired(bulletCount);
     }
 
+	private void recordPlayerShots(final int bulletCount) {
+		this.bulletsShot += bulletCount;
+		publishShotFired(bulletCount);
+	}
+
     /** Kind that groups the bullet hit IDs. */
     static final String BULLET_HIT_ID_KIND =
             GameplayEventRecorder.BULLET_HIT_ID_KIND;
@@ -2262,46 +2277,9 @@ public class GameScreen extends Screen {
      * world state.
      */
     private final class PlayerControls {
-        private void update() {
-            updatePrimaryPlayer();
-            GameScreen.this.updateSecondaryPlayerControls();
-        }
-
         private void updatePrimaryPlayer() {
             if (GameScreen.this.playerStatus.isAlive()
                     && !GameScreen.this.ship.isDestroyed()) {
-                boolean moveRight = inputManager.isKeyDown(
-                        ControlsConfig.getKey(ControlsConfig.RIGHT));
-                boolean moveLeft = inputManager.isKeyDown(
-                        ControlsConfig.getKey(ControlsConfig.LEFT));
-
-                boolean isRightBorder = GameScreen.this.ship.getPositionX()
-                        + GameScreen.this.ship.getWidth()
-                        + GameScreen.this.ship.getSpeed()
-                        > GameScreen.this.width - 1;
-                boolean isLeftBorder = GameScreen.this.ship.getPositionX()
-                        - GameScreen.this.ship.getSpeed() < 1;
-
-                if (moveRight && !isRightBorder) {
-                    GameScreen.this.ship.moveRight();
-                    GameScreen.this.clampShipPosition();
-                }
-                if (moveLeft && !isLeftBorder) {
-                    GameScreen.this.ship.moveLeft();
-                    GameScreen.this.clampShipPosition();
-                }
-
-                if (inputManager.isKeyDown(
-                        ControlsConfig.getKey(ControlsConfig.FIRE))) {
-                    int fired = GameScreen.this.ship.shoot(
-                            GameScreen.this.bullets);
-                    GameScreen.this.bulletsShot += fired;
-                    GameScreen.this.publishShotFired(fired);
-                    if (fired > 0)
-                        AudioManager.playSFX(
-                                "audio/sfx/player_shoot.wav");
-                }
-
                 if (DEBUG_KEYS) {
                     boolean shieldKeyDown = inputManager
                             .isKeyDown(KeyEvent.VK_F2);
@@ -2347,31 +2325,6 @@ public class GameScreen extends Screen {
                 if (!player.isAlive() || playerShip.isDestroyed()) {
                     player.setGrenadeKeyPressed(grenadeKeyDown);
                     continue;
-                }
-
-                boolean moveLeft = inputManager.isKeyDown(
-                        player.getKey(ControlsConfig.LEFT));
-                boolean moveRight = inputManager.isKeyDown(
-                        player.getKey(ControlsConfig.RIGHT));
-                boolean isLeftBorder = playerShip.getPositionX()
-                        - playerShip.getSpeed() < 1;
-                boolean isRightBorder = playerShip.getPositionX()
-                        + playerShip.getWidth() + playerShip.getSpeed()
-                        > GameScreen.this.width - 1;
-
-                if (moveLeft && !isLeftBorder)
-                    playerShip.moveLeft();
-                if (moveRight && !isRightBorder)
-                    playerShip.moveRight();
-
-                if (inputManager.isKeyDown(
-                        player.getKey(ControlsConfig.FIRE))) {
-                    int fired = playerShip.shoot(GameScreen.this.bullets);
-                    GameScreen.this.bulletsShot += fired;
-                    GameScreen.this.publishShotFired(fired);
-                    if (fired > 0)
-                        AudioManager.playSFX(
-                                "audio/sfx/player_shoot.wav");
                 }
 
                 if (grenadeKeyDown

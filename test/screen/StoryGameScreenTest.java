@@ -409,14 +409,13 @@ class StoryGameScreenTest {
     }
 
     @Test
-    void everyShipUsesTheNormalWeapon() throws Exception {
-        for (ShipType type : ShipType.values())
-            for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
-                Ship ship = (Ship) read(story(stage, StoryRoute.TRUCE, type,
-                        UnaryOperator.identity()), "ship");
-                assertEquals(BulletType.NORMAL, ship.getCurrentBulletType(),
-                        type + " stage " + stage);
-            }
+    void standardShipUsesTheNormalWeaponOnEveryStage() throws Exception {
+        for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
+            Ship ship = (Ship) read(story(stage, StoryRoute.TRUCE,
+                    ShipType.STANDARD, UnaryOperator.identity()), "ship");
+            assertEquals(BulletType.NORMAL, ship.getCurrentBulletType(),
+                    "Standard ship, stage " + stage);
+        }
     }
 
     @Test

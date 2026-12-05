@@ -10,19 +10,17 @@ class ShipWeaponPatternTest {
 
     @Test
     void normalAndRapidStartWithOneCenteredBulletAndRespectTheConfiguredInterval() {
-        for (ShipType type : new ShipType[] {ShipType.STANDARD}) {
-            Ship ship = new Ship(100, 100, type);
-            ship.setShootingInterval(60_000);
-            Set<Bullet> bullets = new HashSet<>();
-            assertEquals(1, ship.shoot(bullets));
-            assertEquals(0, ship.shoot(bullets));
-            Bullet bullet = bullets.iterator().next();
-            int x = bullet.getPositionX();
-            assertFalse(bullet.isEnemyBullet());
-            bullet.update();
-            assertEquals(x, bullet.getPositionX());
-            assertEquals(ship.getPositionX() + ship.getWidth() / 2, x + bullet.getWidth() / 2);
-        }
+        Ship ship = new Ship(100, 100);
+        ship.setShootingInterval(60_000);
+        Set<Bullet> bullets = new HashSet<>();
+        assertEquals(1, ship.shoot(bullets));
+        assertEquals(0, ship.shoot(bullets));
+        Bullet bullet = bullets.iterator().next();
+        int x = bullet.getPositionX();
+        assertFalse(bullet.isEnemyBullet());
+        bullet.update();
+        assertEquals(x, bullet.getPositionX());
+        assertEquals(ship.getPositionX() + ship.getWidth() / 2, x + bullet.getWidth() / 2);
     }
 
     @Test

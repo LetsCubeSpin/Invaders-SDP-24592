@@ -113,59 +113,52 @@ public final class PlayerStatSourceTest {
 				"Extended duration applies to elapsed cooldown time");
 	}
 
-	private static void checkShipTypesAndLives() throws Exception {
-		ShipType[] types = { ShipType.STANDARD };
-		int[] speeds = { 2 };
-		int[] intervals = { 750 };
-		int[] maxLives = { 4 };
-		for (int i = 0; i < types.length; i++) {
-			Ship ship = new Ship(100, 100, types[i]);
-			check(ship.getShipType() == types[i],
-					"Selected ship type is retained");
-			check(ship.getBaseSpeed() == speeds[i]
-					&& ship.getSpeed() == speeds[i],
-					"Selected type provides baseline movement speed");
-			check(ship.getBaseShootingInterval() == intervals[i]
-					&& ship.getShootingInterval() == intervals[i],
-					"Selected type provides baseline firing interval");
+	private static void checkStandardShipStatsAndLives() throws Exception {
+		Ship ship = new Ship(100, 100, ShipType.STANDARD);
+		check(ship.getShipType() == ShipType.STANDARD,
+				"Standard ship type is retained");
+		check(ship.getBaseSpeed() == 2 && ship.getSpeed() == 2,
+				"Standard movement speed is applied");
+		check(ship.getBaseShootingInterval() == 750
+				&& ship.getShootingInterval() == 750,
+				"Standard firing interval is applied");
 
-			GameScreen screen = new GameScreen(
-					new GameState(1, 0, 3, 0, 0),
-					new GameSettings(5, 4, 60, 2000), false,
-					800, 600, 60, types[i]);
-			Field statusField = GameScreen.class
-					.getDeclaredField("playerStatus");
-			statusField.setAccessible(true);
-			PlayerStatus status = (PlayerStatus) statusField.get(screen);
-			check(status.getMaxLives() == maxLives[i],
-					"Selected type maximum lives reaches PlayerStatus");
-			check(status.getLives() == Math.min(3, maxLives[i]),
-					"Initial lives are clamped to selected type maximum");
-		}
+		GameScreen screen = new GameScreen(
+				new GameState(1, 0, 3, 0, 0),
+				new GameSettings(5, 4, 60, 2000), false,
+				800, 600, 60, ShipType.STANDARD);
+		Field statusField = GameScreen.class
+				.getDeclaredField("playerStatus");
+		statusField.setAccessible(true);
+		PlayerStatus status = (PlayerStatus) statusField.get(screen);
+		check(status.getMaxLives() == 4,
+				"Standard maximum lives reaches PlayerStatus");
+		check(status.getLives() == 3,
+				"Initial lives are clamped to the standard maximum");
 	}
 
 	private static void checkBulletPatterns() throws Exception {
-		Set<Bullet> tankBullets = new HashSet<Bullet>();
-		Ship tank = new Ship(100, 100, ShipType.STANDARD);
-		tank.setBulletType(BulletType.MULTI);
-		check(tank.getCurrentBulletType() == BulletType.MULTI,
-				"Tank selects multi-shot ammunition");
-		int multiCount = tank.shoot(tankBullets);
-		check(multiCount == 3 && tankBullets.size() == 3,
+		Set<Bullet> multiBullets = new HashSet<Bullet>();
+		Ship multiShotShip = new Ship(100, 100);
+		multiShotShip.setBulletType(BulletType.MULTI);
+		check(multiShotShip.getCurrentBulletType() == BulletType.MULTI,
+				"Multi-shot ammunition is selected");
+		int multiCount = multiShotShip.shoot(multiBullets);
+		check(multiCount == 3 && multiBullets.size() == 3,
 				"Multi-shot returns and creates three bullets");
 
 		Set<Bullet> rapidBullets = new HashSet<Bullet>();
-		Ship speedster = new Ship(100, 100, ShipType.STANDARD);
-		speedster.setBulletType(BulletType.RAPID);
-		check(speedster.getCurrentBulletType() == BulletType.RAPID,
-				"Speedster selects rapid ammunition");
-		int rapidCount = speedster.shoot(rapidBullets);
+		Ship rapidShotShip = new Ship(100, 100);
+		rapidShotShip.setBulletType(BulletType.RAPID);
+		check(rapidShotShip.getCurrentBulletType() == BulletType.RAPID,
+				"Rapid ammunition is selected");
+		int rapidCount = rapidShotShip.shoot(rapidBullets);
 		check(rapidCount == 1 && rapidBullets.size() == rapidCount,
 				"Rapid ammunition fires its first bullet immediately");
 		for (int i = 1; i < BulletType.RAPID.getShotCount(); i++) {
 			int countBefore = rapidBullets.size();
-			setNextShotTime(speedster, 0);
-			int reported = speedster.updateBurst(rapidBullets);
+			setNextShotTime(rapidShotShip, 0);
+			int reported = rapidShotShip.updateBurst(rapidBullets);
 			int actuallyAdded = rapidBullets.size() - countBefore;
 			check(reported == actuallyAdded && actuallyAdded > 0,
 					"Each rapid burst step reports its actual added bullets");
@@ -174,8 +167,8 @@ public final class PlayerStatSourceTest {
 		check(rapidCount == rapidBullets.size()
 				&& rapidBullets.size() == BulletType.RAPID.getShotCount(),
 				"Rapid burst returns the total number of bullets added");
-		setNextShotTime(speedster, 0);
-		check(speedster.updateBurst(rapidBullets) == 0
+		setNextShotTime(rapidShotShip, 0);
+		check(rapidShotShip.updateBurst(rapidBullets) == 0
 				&& rapidBullets.size() == BulletType.RAPID.getShotCount(),
 				"Rapid burst stops after all configured bullets are fired");
 	}
@@ -260,7 +253,7 @@ public final class PlayerStatSourceTest {
 		}
 		checkCooldownValidation();
 		checkCooldownDurationChanges();
-		checkShipTypesAndLives();
+		checkStandardShipStatsAndLives();
 		checkBulletPatterns();
 		checkPlayerLifeManagement();
 

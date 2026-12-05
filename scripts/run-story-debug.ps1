@@ -4,7 +4,6 @@ param(
     [string]$Route,
     [string]$Stage,
     [string]$Difficulty,
-    [string]$Ship,
     [string]$Invincible,
     [string]$StartingLives,
     [string]$EnemyHpMultiplier,
@@ -15,14 +14,14 @@ $ErrorActionPreference = 'Stop'
 # Handle native tool exit codes explicitly, including when the caller enabled native error actions.
 $PSNativeCommandUseErrorActionPreference = $false
 $selection = @()
-$fields = @('Route', 'Stage', 'Difficulty', 'Ship' | Where-Object { $PSBoundParameters.ContainsKey($_) })
+$fields = @('Route', 'Stage', 'Difficulty') |
+    Where-Object { $PSBoundParameters.ContainsKey($_) }
 if ($fields.Count -gt 0) {
-    if ($fields.Count -ne 4) { throw 'Specify all four: -Route -Stage -Difficulty -Ship, or omit all to open the picker.' }
+    if ($fields.Count -ne 3) { throw 'Specify all three: -Route -Stage -Difficulty, or omit all to open the picker.' }
     $stageNumber = 0
     if (-not [int]::TryParse($Stage, [ref]$stageNumber)) { throw 'Stage must be an integer.' }
     if ($Difficulty.Trim() -ine 'EASY') { throw 'Difficulty must be EASY.' }
-    if ($Ship.Trim() -ine 'STANDARD') { throw 'Ship must be STANDARD.' }
-    $selection = @($Route, [string]$stageNumber, 'EASY', 'STANDARD')
+    $selection = @($Route, [string]$stageNumber, 'EASY')
 }
 $modifierOptions = [ordered]@{
     Invincible = '--invincible'
@@ -32,7 +31,7 @@ $modifierOptions = [ordered]@{
 }
 foreach ($name in $modifierOptions.Keys) {
     if ($PSBoundParameters.ContainsKey($name)) {
-        if ($fields.Count -ne 4) { throw 'Combat modifiers require all four selections.' }
+        if ($fields.Count -ne 3) { throw 'Combat modifiers require all three selections.' }
         $selection += @($modifierOptions[$name], $PSBoundParameters[$name])
     }
 }

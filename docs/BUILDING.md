@@ -86,7 +86,7 @@ Gradle JUnit·스모크 테스트 JVM이나 스토리 디버그 전투 JVM에
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-story-debug.ps1 `
-  -Route HYBRID -Stage 7 -Difficulty EASY -Ship STANDARD `
+  -Route HYBRID -Stage 7 -Difficulty EASY `
   -EnemyHpMultiplier '4.0' -EnemySpeedMultiplier '0.25'
 ```
 

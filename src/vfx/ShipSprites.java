@@ -3,7 +3,6 @@ package vfx;
 import java.awt.Color;
 
 import engine.GameColors;
-import entity.ShipType;
 
 /**
  * Custom sprites for the player ship and the bullets. They keep
@@ -11,7 +10,7 @@ import entity.ShipType;
  */
 public final class ShipSprites {
 
-	/** Classic fighter with side cannons for the Standard Ship. */
+	/** Classic fighter with side cannons. */
 	private static final boolean[][] STANDARD = parse(
 			"......#......",
 			"......#......",
@@ -44,14 +43,8 @@ public final class ShipSprites {
 	private ShipSprites() {
 	}
 
-	/**
-	 * Returns the sprite for a ship type.
-	 *
-	 * @param shipType
-	 *            Ship type to look up.
-	 * @return Sprite indexed [x][y].
-	 */
-	public static boolean[][] forType(final ShipType shipType) {
+	/** @return The standard player ship sprite indexed [x][y]. */
+	public static boolean[][] playerShip() {
 		return STANDARD;
 	}
 

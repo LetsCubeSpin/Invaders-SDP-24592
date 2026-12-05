@@ -54,17 +54,17 @@ class StoryDebugLauncherTest {
         for (StoryRoute route : StoryRoute.values())
             for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++)
                 for (var difficulty : StoryDebugSelection.Difficulty.values())
-                    for (ShipType ship : ShipType.values())
-                        cases.add(Arguments.of(route, stage, difficulty, ship));
+                    cases.add(Arguments.of(route, stage, difficulty));
         return cases.build();
     }
 
-    @ParameterizedTest(name = "{0} stage {1} {2} {3}")
+    @ParameterizedTest(name = "{0} stage {1} {2}")
     @MethodSource("selections")
-    void reconstructsOnlyPastChoices(StoryRoute route, int stage, StoryDebugSelection.Difficulty difficulty,
-            ShipType ship) {
-        var selection = StoryDebugSelection.parse(new String[]{route.name(), "" + stage, difficulty.name(), ship.name()});
-        assertEquals(new StoryDebugSelection(route, stage, difficulty, ship), selection);
+    void reconstructsOnlyPastChoices(StoryRoute route, int stage,
+            StoryDebugSelection.Difficulty difficulty) {
+        var selection = StoryDebugSelection.parse(
+                new String[]{route.name(), "" + stage, difficulty.name()});
+        assertEquals(new StoryDebugSelection(route, stage, difficulty), selection);
         StoryProgress p = selection.progress();
         assertNotSame(p, selection.progress());
         assertEquals(stage >= 2, p.hasFirstChoice());
@@ -73,7 +73,8 @@ class StoryDebugLauncherTest {
         if (stage >= 4) assertEquals(route, p.getRoute());
         assertEquals(stage == 3 ? route.getStageThreeBoss() : stage == 7 ? route.getFinalBoss() : null,
                 p.bossForStage(stage));
-        assertEquals(stage <= 3 ? ship.getBulletType() : route.getWeapon(), p.weaponForStage(stage, ship.getBulletType()));
+        assertEquals(stage <= 3 ? entity.BulletType.NORMAL : route.getWeapon(),
+                p.weaponForStage(stage, entity.BulletType.NORMAL));
         assertEquals(stage >= 4 && route.givesGrenades(), p.givesGrenadesOnStage(stage));
         assertTrue(StoryStageData.get(stage, p).getWaveCount() > 0);
     }
@@ -81,10 +82,10 @@ class StoryDebugLauncherTest {
     @Test
     void rejectsInvalidOrMissingFields() {
         for (String[] invalid : new String[][]{
-                {}, {"", "1", "EASY", "STANDARD"}, {"INVALID", "1", "EASY", "STANDARD"},
-                {"TRUCE", "0", "EASY", "STANDARD"}, {"TRUCE", "8", "EASY", "STANDARD"},
-                {"TRUCE", "3.5", "EASY", "STANDARD"}, {"TRUCE", "3", "EXTREME", "STANDARD"},
-                {"TRUCE", "3", "", "STANDARD"}, {"TRUCE", "3", "EASY", null}, {"TRUCE", "3", "EASY", "UNKNOWN"}}) {
+                {}, {"", "1", "EASY"}, {"INVALID", "1", "EASY"},
+                {"TRUCE", "0", "EASY"}, {"TRUCE", "8", "EASY"},
+                {"TRUCE", "3.5", "EASY"}, {"TRUCE", "3", "EXTREME"},
+                {"TRUCE", "3", ""}, {"TRUCE", null, "EASY"}, {"TRUCE", "3", "EASY", "--invalid"}}) {
             assertThrows(IllegalArgumentException.class, () -> StoryDebugSelection.parse(invalid));
         }
     }
@@ -93,7 +94,7 @@ class StoryDebugLauncherTest {
     void changeSelectionPrefillsEveryControlAndPreviewsTheEditedBattle() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var previous = new StoryDebugSelection(StoryRoute.TRUCE, 7, StoryDebugSelection.Difficulty.EASY,
-                    ShipType.STANDARD, new StoryDebugModifiers(true, 15, 0.75, 4.0));
+                    new StoryDebugModifiers(true, 15, 0.75, 4.0));
             var picker = StoryDebugLauncher.picker(previous);
             assertEquals(previous, picker.selection().get());
             JPanel fields = (JPanel) picker.panel().getComponent(0);
@@ -104,7 +105,7 @@ class StoryDebugLauncherTest {
             select(fields, "Enemy HP multiplier", 2.0);
             select(fields, "Enemy speed multiplier", 0.25);
             var changed = new StoryDebugSelection(StoryRoute.HYBRID, 3, StoryDebugSelection.Difficulty.EASY,
-                    ShipType.STANDARD, new StoryDebugModifiers(false, 1, 2.0, 0.25));
+                    new StoryDebugModifiers(false, 1, 2.0, 0.25));
             assertEquals(changed, picker.selection().get());
             assertEquals(changed.describe(), ((JTextArea) picker.panel().getComponent(1)).getText());
         });
@@ -121,13 +122,13 @@ class StoryDebugLauncherTest {
     }
 
     @Test
-    void acceptsLegacyArgumentsAndIndependentNamedOverrides() {
-        String[] original = {"TRUCE", "7", "EASY", "STANDARD"};
+    void acceptsSelectionArgumentsAndIndependentNamedOverrides() {
+        String[] original = {"TRUCE", "7", "EASY"};
         assertEquals(StoryDebugModifiers.defaults(), StoryDebugSelection.parse(original).modifiers());
         List<String> args = new ArrayList<>(List.of(original));
         args.addAll(List.of("--enemy-speed-multiplier", "1.75"));
         var partial = StoryDebugSelection.parse(args.toArray(String[]::new));
-        assertEquals(new StoryDebugModifiers(false, ShipType.STANDARD.getMaxLives(), 1.0, 1.75), partial.modifiers());
+        assertEquals(new StoryDebugModifiers(false, 4, 1.0, 1.75), partial.modifiers());
         args.addAll(List.of("--starting-lives", "99", "--enemy-hp-multiplier", ".25", "--invincible", "on"));
         var choice = StoryDebugSelection.parse(args.toArray(String[]::new));
         assertEquals(new StoryDebugModifiers(true, 99, 0.25, 1.75), choice.modifiers());
@@ -141,7 +142,7 @@ class StoryDebugLauncherTest {
             ".2500, 0.25", "4., 4.0"
     })
     void acceptsInRangeDecimalMultipliers(String input, double expected) {
-        var selection = StoryDebugSelection.parse(new String[]{"TRUCE", "7", "EASY", "STANDARD",
+        var selection = StoryDebugSelection.parse(new String[]{"TRUCE", "7", "EASY",
                 "--enemy-hp-multiplier", input, "--enemy-speed-multiplier", input});
         assertEquals(expected, selection.modifiers().enemyHpMultiplier());
         assertEquals(expected, selection.modifiers().enemySpeedMultiplier());
@@ -155,7 +156,7 @@ class StoryDebugLauncherTest {
             "--enemy-hp-multiplier 0.2499999999999999999", "--enemy-speed-multiplier 0.2499999999999999999",
             "--starting-lives 15 --starting-lives 9", "--unknown 3"})
     void rejectsInvalidModifierArguments(String options) {
-        var args = new ArrayList<>(List.of("HOMECOMING", "3", "EASY", "STANDARD"));
+        var args = new ArrayList<>(List.of("HOMECOMING", "3", "EASY"));
         args.addAll(List.of(options.split(" ")));
         assertThrows(IllegalArgumentException.class, () -> StoryDebugSelection.parse(args.toArray(String[]::new)));
     }
@@ -163,19 +164,10 @@ class StoryDebugLauncherTest {
     @ParameterizedTest
     @ValueSource(strings = {"NORMAL", "HARD"})
     void rejectsRemovedDifficultiesWithSupportedValue(String difficulty) {
-        String[] fields = {"TRUCE", "7", difficulty, "STANDARD"};
+        String[] fields = {"TRUCE", "7", difficulty};
         var failure = assertThrows(IllegalArgumentException.class, () -> StoryDebugSelection.parse(fields));
         assertTrue(failure.getMessage().contains(difficulty));
         assertTrue(failure.getMessage().contains("EASY"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"SPEEDSTER", "TANK"})
-    void rejectsRemovedShipsWithSupportedValue(String ship) {
-        String[] fields = {"TRUCE", "7", "EASY", ship};
-        var failure = assertThrows(IllegalArgumentException.class, () -> StoryDebugSelection.parse(fields));
-        assertTrue(failure.getMessage().contains(ship));
-        assertTrue(failure.getMessage().contains("STANDARD"));
     }
 
     @Test
@@ -319,15 +311,14 @@ class StoryDebugLauncherTest {
         for (StoryRoute route : StoryRoute.values()) {
             for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
                 for (var difficulty : StoryDebugSelection.Difficulty.values()) {
-                    for (ShipType ship : ShipType.values()) {
-                        var choice = new StoryDebugSelection(route, stage, difficulty, ship);
+                        var choice = new StoryDebugSelection(route, stage, difficulty);
                         GameScreen screen = StoryDebugLauncher.createScreen(choice, 448, 520);
                         screen.initialize();
                         initializedStages++;
                         assertNull(screen.getActiveRunId());
                         assertEquals(stage, screen.getGameState().getLevel());
-                        assertEquals(ship, ((Ship) field(screen, "ship")).getShipType());
-                        assertEquals(ship.getMaxLives(), screen.getGameState().getLivesRemaining());
+                        assertEquals(ShipType.STANDARD, ((Ship) field(screen, "ship")).getShipType());
+                        assertEquals(ShipType.STANDARD.getMaxLives(), screen.getGameState().getLivesRemaining());
                         assertEquals(difficulty.setting, field(screen, "difficulty"));
                         StoryStage data = StoryStageData.get(stage, choice.progress());
                         assertSame(data, field(screen, "storyStage"));
@@ -358,7 +349,6 @@ class StoryDebugLauncherTest {
                             // Run the normal loop through the boss explosion, clear event and screen exit.
                             screen.run();
                             assertTrue(screen.isStageCleared());
-                        }
                     }
                 }
             }
@@ -373,8 +363,7 @@ class StoryDebugLauncherTest {
         int comparisons = 0;
         for (StoryRoute route : StoryRoute.values()) {
             for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
-                for (ShipType type : ShipType.values()) {
-                    var choice = new StoryDebugSelection(route, stage, StoryDebugSelection.Difficulty.EASY, type);
+                    var choice = new StoryDebugSelection(route, stage, StoryDebugSelection.Difficulty.EASY);
                     GameScreen debug = StoryDebugLauncher.createScreen(choice, 448, 520);
                     debug.initialize();
                     // Reproduce normal Story's answers independently of the debug selection helper.
@@ -382,16 +371,15 @@ class StoryDebugLauncherTest {
                     if (stage > StoryProgress.FIRST_QUESTION_STAGE) progress.chooseFirst(route.getFirstChoice());
                     if (stage > StoryProgress.MID_BOSS_STAGE) progress.chooseSecond(route.getSecondChoice());
                     GameScreen normal = GameScreen.forStoryStage(
-                            new GameState(stage, 0, type.getMaxLives(), 0, 0), progress,
+                            new GameState(stage, 0, ShipType.STANDARD.getMaxLives(), 0, 0), progress,
                             settings -> Core.applyDifficulty(settings, GameplayConfig.getMultiplier()),
-                            false, 448, 520, 60, type, null);
+                            false, 448, 520, 60, ShipType.STANDARD, null);
                     normal.initialize();
                     Ship actual = (Ship) field(debug, "ship");
                     Ship expected = (Ship) field(normal, "ship");
                     assertEquals(expected.getCurrentBulletType(), actual.getCurrentBulletType(), choice.toString());
                     assertEquals(expected.getGrenadeCount(), actual.getGrenadeCount(), choice.toString());
                     comparisons++;
-                }
             }
         }
         assertEquals(28, comparisons);

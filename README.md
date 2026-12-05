@@ -48,7 +48,7 @@ To run the baseline in IntelliJ IDEA, mark `src` as **Sources Root** and `res` a
 
 ### Story debug launcher (developer tool)
 
-Launch any of the 28 Story combinations directly (4 routes × 7 stages, all on EASY with the STANDARD ship). The script compiles the developer tool with your JDK.
+Launch any of the 28 Story combinations directly (4 routes × 7 stages, all on EASY using the only available player ship). The script compiles the developer tool with your JDK.
 
 On **Windows**, install **PowerShell 7 (`pwsh`)** and **JDK 17 or later**, open a terminal in the repository root, and run:
 
@@ -68,13 +68,13 @@ The tool compiles once per launch. Each battle starts in a fresh JVM with the se
 For a single battle, supply the route, stage, `EASY` and `STANDARD`. A clear, defeat or window close ends this one-shot run. Explicitly returning to the picker switches to repeat testing. Omitted modifiers use their defaults. This example starts TRUCE stage 7 with invincibility, 15 lives, double enemy HP and half enemy speed.
 
 ```powershell
-pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -Route TRUCE -Stage 7 -Difficulty EASY -Ship STANDARD -Invincible ON -StartingLives 15 -EnemyHpMultiplier 2 -EnemySpeedMultiplier 0.5
+pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -Route TRUCE -Stage 7 -Difficulty EASY -Invincible ON -StartingLives 15 -EnemyHpMultiplier 2 -EnemySpeedMultiplier 0.5
 ```
 
 On Linux/macOS, run `sh ./scripts/run-story-debug.sh` for the picker. The equivalent single battle uses the same values.
 
 ```sh
-sh ./scripts/run-story-debug.sh --route TRUCE --stage 7 --difficulty EASY --ship STANDARD \
+sh ./scripts/run-story-debug.sh --route TRUCE --stage 7 --difficulty EASY \
   --invincible ON --starting-lives 15 --enemy-hp-multiplier 2 --enemy-speed-multiplier 0.5
 ```
 

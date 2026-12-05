@@ -73,6 +73,7 @@ public class InfiniteGameScreen extends Screen {
 	private Ship ship;
 	private PlayerStatus playerStatus;
 	private List<PlayerSlot> players;
+	private PlayerShipControls playerShipControls;
 	private List<ZigzagEnemyShip> enemies;
 	private Set<Bullet> bullets;
 	private Set<Bullet> enemyBullets;
@@ -154,6 +155,9 @@ public class InfiniteGameScreen extends Screen {
 			this.runSession.waveStarted();
 		this.enemies = new ArrayList<ZigzagEnemyShip>();
 		this.bullets = new HashSet<Bullet>();
+		this.playerShipControls = new PlayerShipControls(this.inputManager,
+				this.players, this.bullets, this.width,
+				this::recordPlayerShots);
 		this.enemyBullets = new HashSet<Bullet>();
 		this.spawnCooldown = Core.getCooldown(INITIAL_SPAWN_INTERVAL);
 		this.spawnCooldown.reset();
@@ -305,37 +309,11 @@ public class InfiniteGameScreen extends Screen {
 	}
 
 	void updatePlayerControls() {
-		// Read controls from each slot so P1 keeps its saved bindings and P2
-		// uses A/D/W without creating a separate input manager.
 		for (PlayerSlot player : this.players) {
+			this.playerShipControls.updatePlayer(player);
 			Ship playerShip = player.getShip();
-			// An eliminated player cannot control a ship that is only showing
-			// its destruction animation.
 			if (!player.isAlive() || playerShip.isDestroyed())
 				continue;
-
-			boolean moveRight = inputManager.isKeyDown(
-					player.getKey(ControlsConfig.RIGHT));
-			boolean moveLeft = inputManager.isKeyDown(
-					player.getKey(ControlsConfig.LEFT));
-			boolean isRightBorder = playerShip.getPositionX()
-					+ playerShip.getWidth() + playerShip.getSpeed()
-					> this.width - 1;
-			boolean isLeftBorder = playerShip.getPositionX()
-					- playerShip.getSpeed() < 1;
-
-			if (moveRight && !isRightBorder)
-				playerShip.moveRight();
-			if (moveLeft && !isLeftBorder)
-				playerShip.moveLeft();
-			if (inputManager.isKeyDown(player.getKey(ControlsConfig.FIRE))) {
-				int fired = playerShip.shoot(this.bullets);
-				this.bulletsShot += fired;
-				publishShotFired(fired);
-				// Play the shot sound only when a bullet was actually fired.
-				if (fired > 0)
-					AudioManager.playSFX("audio/sfx/player_shoot.wav");
-			}
 
 			// Each ship owns its burst timer; its follow-up bullets still join
 			// the shared bullet set and team-wide shot counter.
@@ -754,6 +732,11 @@ public class InfiniteGameScreen extends Screen {
 	/** Sends the bullets fired this frame, if any, for accuracy statistics. */
 	private void publishShotFired(final int bulletCount) {
 		this.eventRecorder.publishShotFired(bulletCount);
+	}
+
+	private void recordPlayerShots(final int bulletCount) {
+		this.bulletsShot += bulletCount;
+		publishShotFired(bulletCount);
 	}
 
 	/** Sends one player bullet hitting an enemy, for accuracy statistics. */

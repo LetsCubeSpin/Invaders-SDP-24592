@@ -409,7 +409,7 @@ public final class DrawManager {
 
         if (entity instanceof Ship
                 && entity.getSpriteType() == SpriteType.Ship) {
-            image = ShipSprites.forType(((Ship) entity).getShipType());
+            image = ShipSprites.playerShip();
         }
 
         if (entity instanceof Bullet

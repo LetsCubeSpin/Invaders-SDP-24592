@@ -26,24 +26,20 @@ public final class PlayerStatusExtraLifeTest {
 	}
 
 	private static GameScreen createGameScreen(final GameState gameState,
-			final boolean bonusLife, final ShipType shipType) {
+			final boolean bonusLife) {
 		return new GameScreen(gameState,
 				new GameSettings(5, 4, 60, 2000), bonusLife,
-				800, 600, 60, shipType);
+				800, 600, 60);
 	}
 
 	private static void checkShipLifeLimits() throws Exception {
-		ShipType[] shipTypes = { ShipType.STANDARD };
-		int[] expectedMaxLives = { 4 };
-		for (int i = 0; i < shipTypes.length; i++) {
-			GameScreen screen = createGameScreen(
-					new GameState(1, 0, 3, 0, 0), false, shipTypes[i]);
-			PlayerStatus status = getPlayerStatus(screen);
-			check(status.getMaxLives() == expectedMaxLives[i],
-					"Selected ship maxLives reaches PlayerStatus");
-			check(status.getLives() == Math.min(3, expectedMaxLives[i]),
-					"Initial lives respect the selected ship limit");
-		}
+		GameScreen screen = createGameScreen(
+				new GameState(1, 0, 3, 0, 0), false);
+		PlayerStatus status = getPlayerStatus(screen);
+		check(status.getMaxLives() == ShipType.STANDARD.getMaxLives(),
+				"Standard ship max lives reaches PlayerStatus");
+		check(status.getLives() == 3,
+				"Initial lives respect the standard ship limit");
 	}
 
 	private static void checkGainLifeAndCap() {
@@ -60,7 +56,7 @@ public final class PlayerStatusExtraLifeTest {
 
 	private static void checkBonusLifeAndLevelPersistence() {
 		GameScreen bonusLevel = createGameScreen(
-				new GameState(3, 0, 1, 10, 2), true, ShipType.STANDARD);
+				new GameState(3, 0, 1, 10, 2), true);
 		GameState afterBonus = bonusLevel.getGameState();
 		check(afterBonus.getLivesRemaining() == 2,
 				"Existing level bonus grants exactly one life");
@@ -70,12 +66,12 @@ public final class PlayerStatusExtraLifeTest {
 						afterBonus.getLivesRemaining(),
 						afterBonus.getBulletsShot(),
 						afterBonus.getShipsDestroyed()),
-				false, ShipType.STANDARD);
+				false);
 		check(nextLevel.getGameState().getLivesRemaining() == 2,
 				"Gained life persists through the next GameState and level");
 
 		GameScreen fullLives = createGameScreen(
-				new GameState(3, 0, 4, 0, 0), true, ShipType.STANDARD);
+				new GameState(3, 0, 4, 0, 0), true);
 		check(fullLives.getGameState().getLivesRemaining() == 4,
 				"Bonus life at the maximum does not exceed the cap");
 	}

@@ -17,7 +17,6 @@ import java.util.prefs.Preferences;
 
 import audio.AudioManager;
 import entity.Boss;
-import entity.ShipType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,10 +29,10 @@ import story.StoryRoute;
 @Timeout(45)
 class StoryDebugControllerTest {
     private static final StoryDebugSelection FIRST = new StoryDebugSelection(
-            StoryRoute.HYBRID, 3, StoryDebugSelection.Difficulty.EASY, ShipType.STANDARD,
+            StoryRoute.HYBRID, 3, StoryDebugSelection.Difficulty.EASY,
             new StoryDebugModifiers(true, 15, 2.0, 0.5));
     private static final StoryDebugSelection SECOND = new StoryDebugSelection(
-            StoryRoute.TRUCE, 7, StoryDebugSelection.Difficulty.EASY, ShipType.STANDARD,
+            StoryRoute.TRUCE, 7, StoryDebugSelection.Difficulty.EASY,
             new StoryDebugModifiers(false, 99, 0.5, 4.0));
 
     private static final class View implements StoryDebugController.View {
