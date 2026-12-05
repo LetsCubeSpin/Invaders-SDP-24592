@@ -229,13 +229,13 @@ public final class BossAttackConfig {
      */
     public static BossAttackConfig forType(final Boss.BossType type) {
         switch (type) {
-			case BOSS_D:
+			case OBELISK:
 				return createBossD();
-            case BOSS_C:
+            case VESPERA:
                 return createBossC();
-            case BOSS_B:
+            case NOX:
                 return createBossB();
-            case BOSS_A:
+            case ARGUS:
             default:
                 return createBossA();
         }

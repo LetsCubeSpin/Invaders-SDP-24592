@@ -8,7 +8,7 @@ import entity.Boss.BossType;
 public final class BossSprites {
 
     /** Broad armored hull with two heavy cannons. */
-    private static final Color[][] ARMORED = parse(BossType.BOSS_A,
+    private static final Color[][] ARMORED = parse(BossType.ARGUS,
             "....HHHHHHHH....",
             "..BBBBBBBBBBBB..",
             ".BBBSSBHHBSSBBB.",
@@ -18,7 +18,7 @@ public final class BossSprites {
             "..BB........BB..");
 
     /** Swept wings and a pointed nose for the faster boss. */
-    private static final Color[][] INTERCEPTOR = parse(BossType.BOSS_B,
+    private static final Color[][] INTERCEPTOR = parse(BossType.NOX,
             "B......HH......B",
             "BB.....BB.....BB",
             ".BB...BBBB...BB.",
@@ -28,7 +28,7 @@ public final class BossSprites {
             ".......BB.......");
 
     /** Vespera's forked wings surround two recessed launch bays. */
-    private static final Color[][] CARRIER = parse(BossType.BOSS_C,
+    private static final Color[][] CARRIER = parse(BossType.VESPERA,
             "BB....B..B....BB",
             "BBB...BHHB...BBB",
             "BBBBBBBBBBBBBBBB",
@@ -38,7 +38,7 @@ public final class BossSprites {
             "B..B...BB...B..B");
 
     /** Obelisk's tall central core flanked by shield-projector pylons. */
-    private static final Color[][] OBELISK = parse(BossType.BOSS_D,
+    private static final Color[][] OBELISK = parse(BossType.OBELISK,
             ".......HH.......",
             "......HBBH......",
             "..BB.BBHHBB.BB..",
@@ -53,13 +53,13 @@ public final class BossSprites {
     /** Returns pixel colors indexed [x][y], with null for transparent cells. */
     public static Color[][] forType(final BossType type) {
         switch (type) {
-        case BOSS_A:
+        case ARGUS:
             return ARMORED;
-        case BOSS_B:
+        case NOX:
             return INTERCEPTOR;
-        case BOSS_C:
+        case VESPERA:
             return CARRIER;
-        case BOSS_D:
+        case OBELISK:
             return OBELISK;
         default:
             throw new IllegalArgumentException("Unknown boss type: " + type);

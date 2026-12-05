@@ -125,11 +125,11 @@ public final class StoryProgress {
         if (boss == null)
             return -1;
         switch (boss) {
-        case BOSS_A:
+        case ARGUS:
             return 0;
-        case BOSS_B:
+        case NOX:
             return 1;
-        case BOSS_C:
+        case VESPERA:
             return 2;
         default:
             return 3;

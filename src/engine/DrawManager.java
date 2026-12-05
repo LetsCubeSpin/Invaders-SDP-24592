@@ -508,24 +508,7 @@ public final class DrawManager {
         try {
             hud.setFont(fontRegular.deriveFont(10f));
             FontMetrics metrics = hud.getFontMetrics();
-			String name;
-
-			switch (boss.getBossType()) {
-				case BOSS_A:
-					name = "ARGUS";
-					break;
-				case BOSS_B:
-					name = "NOX";
-					break;
-				case BOSS_C:
-					name = "VESPERA";
-					break;
-				case BOSS_D:
-					name = "OBELISK";
-					break;
-				default:
-					name = boss.getBossType().name().replace('_', ' ');
-			}
+			String name = boss.getBossType().getDisplayName();
             int maximum = boss.getMaxHealth();
             int current = Math.min(boss.getCurrentHealth(), maximum);
             String health = current + " / " + maximum;
@@ -1513,15 +1496,6 @@ public final class DrawManager {
             backBufferGraphics.setColor(Color.GRAY);
             drawCenteredRegularString(screen, LanguageManager.get("story.chooseSide"),
                     lowerY + 24);
-        }
-    }
-
-    /** Blinking "press space" prompt shown when the text is complete. */
-    private void drawPrompt(final Screen screen, final boolean show,
-            final long millis, final int y) {
-        if (show && (millis / 500) % 2 == 0) {
-            backBufferGraphics.setColor(Color.GRAY);
-            drawCenteredRegularString(screen, LanguageManager.get("story.pressSpace"), y);
         }
     }
 

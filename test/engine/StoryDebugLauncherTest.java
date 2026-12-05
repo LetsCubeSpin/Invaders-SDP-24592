@@ -409,7 +409,7 @@ class StoryDebugLauncherTest {
         screen.initialize();
         BossManager manager = (BossManager) field(screen, "bossManager");
         Boss boss = (Boss) call(screen, "getBossOnScreen");
-        assertEquals(Boss.BossType.BOSS_C, boss.getType());
+        assertEquals(Boss.BossType.VESPERA, boss.getType());
         assertNull(screen.getActiveRunId());
         expire(field(screen, "inputDelay"));
         call(screen, "update");

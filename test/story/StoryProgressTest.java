@@ -79,7 +79,7 @@ class StoryProgressTest {
     void stageThreeBossIsKnownBeforeTheSecondQuestion() {
         StoryProgress progress = new StoryProgress();
         progress.chooseFirst(1);
-        assertEquals(Boss.BossType.BOSS_B, progress.bossForStage(3));
+        assertEquals(Boss.BossType.NOX, progress.bossForStage(3));
         assertNull(progress.bossForStage(2));
     }
 

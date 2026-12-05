@@ -1826,16 +1826,16 @@ public class GameScreen extends Screen {
 
     /**
 	static Boss.BossType bossTypeForLevel(final int level) {
-		return level <= firstBossLevel() ? Boss.BossType.BOSS_A
-				: Boss.BossType.BOSS_B;
+		return level <= firstBossLevel() ? Boss.BossType.ARGUS
+				: Boss.BossType.NOX;
 	}
      */
     static Boss.BossType bossTypeForLevel(final int level) {
         if (level <= firstBossLevel())
-            return Boss.BossType.BOSS_A;
+            return Boss.BossType.ARGUS;
         if (level == 5)
-            return Boss.BossType.BOSS_B;
-        return Boss.BossType.BOSS_C;
+            return Boss.BossType.NOX;
+        return Boss.BossType.VESPERA;
     }
 
 	/**
@@ -2038,13 +2038,13 @@ public class GameScreen extends Screen {
 	 */
 	static DefeatedEnemyType classifyBoss(final Boss.BossType bossType) {
 		switch (bossType) {
-		    case BOSS_A:
+		    case ARGUS:
 			    return DefeatedEnemyType.BOSS_A;
-		    case BOSS_B:
+		    case NOX:
 			    return DefeatedEnemyType.BOSS_B;
-            case BOSS_C:
+            case VESPERA:
                 return DefeatedEnemyType.BOSS_C;
-			case BOSS_D:
+			case OBELISK:
 				return DefeatedEnemyType.BOSS_D;
 		    default:
 			    return DefeatedEnemyType.UNKNOWN;

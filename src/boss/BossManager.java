@@ -147,7 +147,7 @@ public final class BossManager {
             final double attackIntervalScale) {
         if (this.boss != null && !this.finished)
             return null;
-        String key = request.getBossType() + ":" + request.getLevel() + ":"
+        String key = request.getBossType().getId() + ":" + request.getLevel() + ":"
                 + request.getWave();
         if (this.defeatedBosses.contains(key))
             return null;
@@ -252,13 +252,13 @@ public final class BossManager {
      */
     private static DefeatedEnemyType classify(final Boss.BossType type) {
         switch (type) {
-        case BOSS_A:
+        case ARGUS:
             return DefeatedEnemyType.BOSS_A;
-        case BOSS_B:
+        case NOX:
             return DefeatedEnemyType.BOSS_B;
-        case BOSS_C:
+        case VESPERA:
             return DefeatedEnemyType.BOSS_C;
-		case BOSS_D:
+		case OBELISK:
 			return DefeatedEnemyType.BOSS_D;
         default:
             return DefeatedEnemyType.UNKNOWN;

@@ -15,13 +15,13 @@ import entity.BulletType;
 public enum StoryRoute {
 
     /** 1.1.1 Absorb the core. */
-    HYBRID(1, 0, 0, Boss.BossType.BOSS_C, BulletType.MULTI, false),
+    HYBRID(1, 0, 0, Boss.BossType.VESPERA, BulletType.MULTI, false),
     /** 1.1.2 Destroy the core. */
-    HUMAN_VICTORY(2, 0, 1, Boss.BossType.BOSS_A, BulletType.RAPID, false),
+    HUMAN_VICTORY(2, 0, 1, Boss.BossType.ARGUS, BulletType.RAPID, false),
     /** 1.2.1 Escort the survivors home. */
-    HOMECOMING(3, 1, 0, Boss.BossType.BOSS_B, BulletType.NORMAL, true),
+    HOMECOMING(3, 1, 0, Boss.BossType.NOX, BulletType.NORMAL, true),
     /** 1.2.2 Infiltrate the mothership. */
-    TRUCE(4, 1, 1, Boss.BossType.BOSS_D, BulletType.MULTI, false);
+    TRUCE(4, 1, 1, Boss.BossType.OBELISK, BulletType.MULTI, false);
 
     /** Ending number shown to the records system (1 to 4). */
     private final int endingNumber;
@@ -77,8 +77,8 @@ public enum StoryRoute {
      */
     public static Boss.BossType stageThreeBoss(final int firstChoice) {
         checkChoice(firstChoice);
-        return firstChoice == 0 ? Boss.BossType.BOSS_A
-                : Boss.BossType.BOSS_B;
+        return firstChoice == 0 ? Boss.BossType.ARGUS
+                : Boss.BossType.NOX;
     }
 
     private static void checkChoice(final int choice) {

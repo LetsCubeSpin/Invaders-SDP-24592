@@ -42,8 +42,8 @@ class StoryRouteTest {
 
     @Test
     void stageThreeBossDependsOnlyOnTheFirstAnswer() {
-        assertEquals(Boss.BossType.BOSS_A, StoryRoute.stageThreeBoss(0));
-        assertEquals(Boss.BossType.BOSS_B, StoryRoute.stageThreeBoss(1));
+        assertEquals(Boss.BossType.ARGUS, StoryRoute.stageThreeBoss(0));
+        assertEquals(Boss.BossType.NOX, StoryRoute.stageThreeBoss(1));
         assertEquals(StoryRoute.HYBRID.getStageThreeBoss(),
                 StoryRoute.HUMAN_VICTORY.getStageThreeBoss());
         assertEquals(StoryRoute.HOMECOMING.getStageThreeBoss(),

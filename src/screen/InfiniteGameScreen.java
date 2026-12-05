@@ -56,8 +56,8 @@ public class InfiniteGameScreen extends Screen {
 	private static final int BOSS_WAVE_INTERVAL = 5;
 	private static final int MAX_BOSS_MINIONS = 2;
 	private static final Boss.BossType[] ENDLESS_BOSSES = {
-			Boss.BossType.BOSS_A, Boss.BossType.BOSS_B,
-			Boss.BossType.BOSS_C, Boss.BossType.BOSS_D };
+			Boss.BossType.ARGUS, Boss.BossType.NOX,
+			Boss.BossType.VESPERA, Boss.BossType.OBELISK };
 	private static final int MINIMUM_SPAWN_INTERVAL = 300;
 	private static final int SPAWN_INTERVAL_STEP = 10;
 	private static final int KILLS_PER_SPEED_UP = 20;
