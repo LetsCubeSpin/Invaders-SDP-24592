@@ -135,12 +135,44 @@ public final class BossEvent implements GameplayEvent {
         return this.positionY;
     }
 
+    public int getCurrentHealth() {
+        return this.currentHealth;
+    }
+
+    public int getMaxHealth() {
+        return this.maxHealth;
+    }
+
+    public int getPhase() {
+        return this.phase;
+    }
+
+    public Boss.State getState() {
+        return this.state;
+    }
+
+    public int getDamageAmount() {
+        return this.damageAmount;
+    }
+
+    public int getPreviousPhase() {
+        return this.previousPhase;
+    }
+
+    public String getAttackType() {
+        return this.attackType;
+    }
+
     public boolean isSpecial() {
         return this.special;
     }
 
     public boolean isWindup() {
         return this.windup;
+    }
+
+    public int getBulletCount() {
+        return this.bulletCount;
     }
 
     @Override

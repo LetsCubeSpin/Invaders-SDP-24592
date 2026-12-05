@@ -35,9 +35,17 @@ public enum DefeatedEnemyType {
     public static DefeatedEnemyType forBossId(final String bossId) {
         if (bossId == null)
             return UNKNOWN;
-        for (DefeatedEnemyType type : values())
-            if (type.name().equals(bossId))
-                return type;
-        return UNKNOWN;
+        switch (bossId) {
+        case "BOSS_A":
+            return BOSS_A;
+        case "BOSS_B":
+            return BOSS_B;
+        case "BOSS_C":
+            return BOSS_C;
+        case "BOSS_D":
+            return BOSS_D;
+        default:
+            return UNKNOWN;
+        }
     }
 }

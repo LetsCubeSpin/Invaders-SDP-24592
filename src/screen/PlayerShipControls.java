@@ -46,10 +46,12 @@ final class PlayerShipControls {
 				player.getKey(ControlsConfig.LEFT));
 		boolean moveRight = this.input.isKeyDown(
 				player.getKey(ControlsConfig.RIGHT));
-		if (moveRight && ship.getPositionX() + ship.getWidth()
-				+ ship.getSpeed() <= this.screenWidth - 1)
+		boolean canMoveRight = ship.getPositionX() + ship.getWidth()
+				+ ship.getSpeed() <= this.screenWidth - 1;
+		boolean canMoveLeft = ship.getPositionX() - ship.getSpeed() >= 1;
+		if (moveRight && canMoveRight)
 			ship.moveRight();
-		if (moveLeft && ship.getPositionX() - ship.getSpeed() >= 1)
+		if (moveLeft && canMoveLeft)
 			ship.moveLeft();
 
 		if (this.input.isKeyDown(player.getKey(ControlsConfig.FIRE))) {

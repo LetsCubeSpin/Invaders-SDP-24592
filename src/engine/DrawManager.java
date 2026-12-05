@@ -2,7 +2,7 @@ package engine;
 
 import boss.BossHudInfo;
 import boss.BossAttackSystem;
-import entity.item.OrbitalAnnihilator;
+import boss.OrbitalAnnihilator;
 
 import java.awt.Color;
 import java.awt.Font;

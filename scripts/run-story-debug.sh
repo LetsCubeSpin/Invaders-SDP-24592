@@ -4,10 +4,11 @@ set -eu
 
 usage() {
     printf '%s\n' 'Usage: sh scripts/run-story-debug.sh [--jdk-root JDK_HOME]' \
-        '       [--route ROUTE --stage 1..7 --difficulty EASY]' \
+        '       [--route ROUTE --stage 1..7 --difficulty EASY [--ship STANDARD]]' \
         '       [--invincible ON|OFF] [--starting-lives 1..99]' \
         '       [--enemy-hp-multiplier 0.25..4] [--enemy-speed-multiplier 0.25..4]' \
         'Omit all three selections for repeat testing; supply all three for one stage only.' \
+        '--ship STANDARD is optional and retained for compatibility.' \
         'Combat modifiers require all three selections.' \
         'Requires JDK 17+ and a desktop session.'
 }
@@ -17,13 +18,13 @@ newline='
 case "$0${PATH:-}" in *"$newline"*) fail 'Newlines in script or PATH names are not supported.' ;; esac
 
 jdk_root=${JAVA_HOME:-}
-route= stage= difficulty= seen= selections=0
+route= stage= difficulty= ship= seen= selections=0
 invincible= starting_lives= enemy_hp= enemy_speed=
 while [ "$#" -gt 0 ]; do
     option=$1
     case "$option" in
         --help|-h) usage; exit 0 ;;
-        --jdk-root|--route|--stage|--difficulty|--invincible|--starting-lives|--enemy-hp-multiplier|--enemy-speed-multiplier)
+        --jdk-root|--route|--stage|--difficulty|--ship|--invincible|--starting-lives|--enemy-hp-multiplier|--enemy-speed-multiplier)
             [ "$#" -ge 2 ] && [ -n "$2" ] || fail "Missing value for $option."
             case " $seen " in *" $option "*) fail "Duplicate option: $option." ;; esac
             seen="$seen $option"
@@ -32,6 +33,7 @@ while [ "$#" -gt 0 ]; do
                 --route) route=$2; selections=$((selections + 1)) ;;
                 --stage) stage=$2; selections=$((selections + 1)) ;;
                 --difficulty) difficulty=$2; selections=$((selections + 1)) ;;
+                --ship) ship=$2 ;;
                 --invincible) invincible=$2 ;;
                 --starting-lives) starting_lives=$2 ;;
                 --enemy-hp-multiplier) enemy_hp=$2 ;;
@@ -48,7 +50,11 @@ if [ "$selections" -ne 0 ]; then
     case "$route" in HYBRID|HUMAN_VICTORY|HOMECOMING|TRUCE) ;; *) fail 'Invalid route.' ;; esac
     case "$stage" in [1-7]) ;; *) fail 'Stage must be an integer from 1 to 7.' ;; esac
     [ "$difficulty" = EASY ] || fail 'Difficulty must be EASY.'
-elif [ -n "$invincible$starting_lives$enemy_hp$enemy_speed" ]; then
+    if [ -n "$ship" ]; then
+        ship=$(printf '%s' "$ship" | LC_ALL=C tr '[:lower:]' '[:upper:]')
+        [ "$ship" = STANDARD ] || fail 'Ship must be STANDARD.'
+    fi
+elif [ -n "$ship$invincible$starting_lives$enemy_hp$enemy_speed" ]; then
     fail 'Combat modifiers require all three selections.'
 fi
 
@@ -126,7 +132,10 @@ if (cd "$repo" && "$compiler" --release 17 -encoding UTF-8 -d "$session/classes"
     status=$?; printf '%s\n' "javac failed ($status)." >&2; exit "$status"
 fi
 set --
-if [ "$selections" -eq 3 ]; then set -- "$route" "$stage" "$difficulty"; fi
+if [ "$selections" -eq 3 ]; then
+    set -- "$route" "$stage" "$difficulty"
+    [ -z "$ship" ] || set -- "$@" "$ship"
+fi
 [ -z "$invincible" ] || set -- "$@" --invincible "$invincible"
 [ -z "$starting_lives" ] || set -- "$@" --starting-lives "$starting_lives"
 [ -z "$enemy_hp" ] || set -- "$@" --enemy-hp-multiplier "$enemy_hp"

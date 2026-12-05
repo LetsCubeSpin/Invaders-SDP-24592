@@ -1,11 +1,14 @@
 package entity.item;
 
-/** Shared timing and beam dimensions for the orbital beam attack. */
+/**
+ * @deprecated Orbital beam tuning belongs to the boss attack system.
+ */
+@Deprecated
 public final class OrbitalAnnihilator {
 
-    public static final int CHARGE_DURATION = 1500;
-    public static final int BEAM_DURATION = 2000;
-    public static final int BEAM_WIDTH = 24;
+    public static final int CHARGE_DURATION = boss.OrbitalAnnihilator.CHARGE_DURATION;
+    public static final int BEAM_DURATION = boss.OrbitalAnnihilator.BEAM_DURATION;
+    public static final int BEAM_WIDTH = boss.OrbitalAnnihilator.BEAM_WIDTH;
 
     private OrbitalAnnihilator() {
     }

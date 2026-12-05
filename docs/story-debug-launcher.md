@@ -5,6 +5,7 @@ Windows의 **PowerShell 7 (`pwsh`)**에서 2차 프로젝트 루트로 이동한
 ```powershell
 pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -JdkRoot 'C:\Program Files\Java\jdk-17'
 pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -Route TRUCE -Stage 7 -Difficulty EASY
+pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -Route TRUCE -Stage 7 -Difficulty EASY -Ship STANDARD
 pwsh -NoProfile -File .\scripts\run-story-debug.ps1 -Route TRUCE -Stage 7 -Difficulty EASY -Invincible ON -StartingLives 15 -EnemyHpMultiplier 2 -EnemySpeedMultiplier 0.5
 ```
 
@@ -49,7 +50,7 @@ Esc 메뉴에서 **계속하기**를 선택하면 같은 전투를 이어 간다
 | Enemy HP multiplier | `-EnemyHpMultiplier` | `--enemy-hp-multiplier` | 1.0 | 0.25~4.0 |
 | Enemy speed multiplier | `-EnemySpeedMultiplier` | `--enemy-speed-multiplier` | 1.0 | 0.25~4.0 |
 
-선택 창의 배율 프리셋은 0.25, 0.5, 1.0, 2.0, 4.0이다. CLI에서는 `1.75`처럼 범위 안의 십진수도 입력할 수 있다. 배율에는 숫자와 소수점만 쓰고 `x`는 붙이지 않는다. 두 스크립트 모두 각 설정을 이름과 값 한 쌍으로 전달한다. Java 진입점은 위치 인수 `ROUTE STAGE EASY`를 받고, 그 뒤에 POSIX 셸 표기와 같은 설정 쌍을 순서에 관계없이 받는다. 누락·중복·알 수 없는 옵션, 범위 밖의 값은 오류로 종료한다. ON/OFF의 대소문자는 구분하지 않는다.
+선택 창의 배율 프리셋은 0.25, 0.5, 1.0, 2.0, 4.0이다. CLI에서는 `1.75`처럼 범위 안의 십진수도 입력할 수 있다. 배율에는 숫자와 소수점만 쓰고 `x`는 붙이지 않는다. 두 스크립트 모두 각 설정을 이름과 값 한 쌍으로 전달한다. Java 진입점은 위치 인수 `ROUTE STAGE EASY`를 받고, 기존 호환성을 위해 선택적인 네 번째 `STANDARD`도 받는다. 그 뒤에 POSIX 셸 표기와 같은 설정 쌍을 순서에 관계없이 받는다. 스크립트의 `-Ship STANDARD` / `--ship STANDARD`도 선택 사항이며, 다른 기체는 거부한다. 누락·중복·알 수 없는 옵션, 범위 밖의 값은 오류로 종료한다. ON/OFF의 대소문자는 구분하지 않는다.
 
 - **무적**을 켜면 일반 적 탄환, 보스 탄환, 적과의 충돌에 따른 생명 손실·기체 폭발·실제 피격 이벤트가 발생하지 않는다. 활성 실드는 차단 이벤트를 보낼 수 있다. 피격 후 보호 시간과 감속 효과는 기존 규칙을 따르고, 생명과 독립된 스테이지 실패 조건도 유효하다.
 - **시작 생명 수**는 해당 전투의 현재 생명과 최대 생명을 함께 정한다. 15를 선택하면 15/15로 시작하며, 기본 기체 상한을 넘는 경우 HUD에 현재/최대 개수가 표시된다.
@@ -71,10 +72,10 @@ Esc 메뉴에서 **계속하기**를 선택하면 같은 전투를 이어 간다
 
 매번 새 `StoryProgress`와 점수 0의 `GameState`를 만든다. 1에서는 선택을 적용하지 않고 2~3에서는 첫 번째 답만, 4~7에서는 두 답을 적용한다. 디버그 진입점 `GameScreen.forStoryDebugStage`는 일반 Story 팩토리와 같은 생성 경로를 사용해 이 진행 상태와 레벨에서 `StoryStageData`의 웨이브·적 행·소행성대·보스를 읽는다. `Core.applyStoryDifficulty`가 일반 Story와 같은 스토리 전용 배율(`GameplayConfig.getStoryMultiplier()`, 1.5)을 적용하고, 스토리 보스는 기본 공격 간격이 `GameplayConfig.getStoryBossIntervalScale()`(1.2)배로 늘어난다. 다른 모드는 기존 배율(1.25)을 그대로 쓴다.
 
-| 시점 | 스토리 데이터 | 현재 전투 |
+| 시점 | 스토리 계획 미리보기 | 현재 전투 |
 | --- | --- | --- |
-| Stage 1~3 | 탄종은 NORMAL. Stage 3은 첫 선택에 따라 ARGUS 또는 NOX | 해당 보스 적용 |
-| Stage 4~7 | 탄종은 NORMAL, 루트별 수류탄 보상 정보. Stage 7은 루트의 최종 보스 | 현재 등록된 보스와 웨이브 적용. 시작 수류탄 0 |
+| Stage 1~3 | 탄종 NORMAL. Stage 3은 첫 선택에 따라 ARGUS 또는 NOX | 해당 보스 적용 |
+| Stage 4~7 | 루트별 계획 탄종과 수류탄 보상 정보. Stage 7은 루트의 최종 보스 | 탄종 NORMAL, 시작 수류탄 0. 현재 등록된 보스와 웨이브 적용 |
 
 일반 Campaign Stage 7에서는 VESPERA(BOSS_C)가 등장한다. Story 런처의 7단계 보스는 `StoryRoute`가 정한다. HYBRID에서는 VESPERA(BOSS_C), TRUCE에서는 OBELISK(BOSS_D)가 등장한다. 미리보기의 HOMECOMING 수류탄 보상 표시는 스토리 데이터 값을 보여 준다. 전투 도중의 통상 아이템 드롭은 기존 게임 규칙을 따른다.
 
@@ -109,6 +110,7 @@ POSIX `sh`와 JDK 17 이상으로 실행한다. Gradle이나 추가 라이브러
 ```sh
 sh ./scripts/run-story-debug.sh
 sh ./scripts/run-story-debug.sh --route TRUCE --stage 7 --difficulty EASY
+sh ./scripts/run-story-debug.sh --route TRUCE --stage 7 --difficulty EASY --ship STANDARD
 sh ./scripts/run-story-debug.sh --route TRUCE --stage 7 --difficulty EASY \
   --invincible ON --starting-lives 15 --enemy-hp-multiplier 2 --enemy-speed-multiplier 0.5
 sh ./scripts/run-story-debug.sh --jdk-root '/path with spaces/to/jdk-17'

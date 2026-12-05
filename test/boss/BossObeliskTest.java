@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 
 import entity.Boss;
 import entity.BossBullet;
-import entity.item.OrbitalAnnihilator;
 import event.BossDefeatedEvent;
 import event.DefeatedEnemyType;
 
@@ -176,7 +175,7 @@ public class BossObeliskTest {
 		assertFalse(system.isLaserFiring());
 
 		// 2. 충전 시간(1500ms + 1ms) 경과 -> 발사(Beam) 전환
-		fakeTime.addAndGet(entity.item.OrbitalAnnihilator.CHARGE_DURATION + 1L);
+		fakeTime.addAndGet(OrbitalAnnihilator.CHARGE_DURATION + 1L);
 		BossAttackSystem.AttackResult fireResult =
 				system.update(116, 92, 116, 400);
 		assertNotNull(fireResult);
@@ -186,7 +185,7 @@ public class BossObeliskTest {
 		assertTrue(system.isLaserFiring());
 
 		// 3. 빔 지속 시간(2000ms + 1ms) 경과 -> 레이저 종료
-		fakeTime.addAndGet(entity.item.OrbitalAnnihilator.BEAM_DURATION + 1L);
+		fakeTime.addAndGet(OrbitalAnnihilator.BEAM_DURATION + 1L);
 		system.update(116, 92, 116, 400);
 		assertFalse(system.isLaserCharging());
 		assertFalse(system.isLaserFiring());

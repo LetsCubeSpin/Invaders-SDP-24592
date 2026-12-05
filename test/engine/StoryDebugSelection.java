@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import entity.BulletType;
 import story.StoryProgress;
 import story.StoryRoute;
 import story.StoryStage;
@@ -46,13 +47,23 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
         if (!Difficulty.EASY.name().equals(token(fields[2]))) {
             throw new IllegalArgumentException("Unsupported difficulty '" + fields[2] + "'. Expected EASY.");
         }
+        int optionStart = 3;
+        if (fields.length > optionStart
+                && (fields[optionStart] == null
+                        || !fields[optionStart].startsWith("--"))) {
+            if (!"STANDARD".equals(token(fields[optionStart]))) {
+                throw new IllegalArgumentException(
+                        "Unsupported ship '" + fields[optionStart] + "'. Expected STANDARD.");
+            }
+            optionStart++;
+        }
         StoryDebugModifiers defaults = StoryDebugModifiers.defaults();
         boolean invincible = defaults.invincible();
         int lives = defaults.startingLives();
         double hp = defaults.enemyHpMultiplier();
         double speed = defaults.enemySpeedMultiplier();
         Set<String> seen = new HashSet<>();
-        for (int i = 3; i < fields.length; i += 2) {
+        for (int i = optionStart; i < fields.length; i += 2) {
             String option = fields[i];
             if (option == null || i + 1 >= fields.length) throw new IllegalArgumentException("Missing value for " + option);
             if (!seen.add(option)) throw new IllegalArgumentException("Duplicate option: " + option);
@@ -121,6 +132,8 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
                 + (StoryProgress.isBossStage(stage) ? progress.bossForStage(stage) : "none")
                 + "\nStory grenade reward: "
                 + (progress.givesGrenadesOnStage(stage) ? "granted" : "none")
+                + "\nStory planned weapon: "
+                + progress.weaponForStage(stage, BulletType.NORMAL)
                 + "\nCurrent starting equipment: NORMAL bullets and zero grenades.";
     }
 }

@@ -1,25 +1,27 @@
 package story;
 
 import entity.Boss;
+import entity.BulletType;
 
 /**
  * One of the four story routes.
  *
  * The route is decided by the two story questions. The first answer picks
- * the boss of stage 3. The second answer picks the final boss of stage 7.
+ * The boss of stage 3. The second answer picks the final boss of stage 7 and
+ * the route's planned weapon from stage 4.
  *
  * Choices are 0 (first option) or 1 (second option).
  */
 public enum StoryRoute {
 
     /** 1.1.1 Absorb the core. */
-    HYBRID(1, 0, 0, Boss.BossType.VESPERA, false),
+    HYBRID(1, 0, 0, Boss.BossType.VESPERA, BulletType.MULTI, false),
     /** 1.1.2 Destroy the core. */
-    HUMAN_VICTORY(2, 0, 1, Boss.BossType.ARGUS, false),
+    HUMAN_VICTORY(2, 0, 1, Boss.BossType.ARGUS, BulletType.RAPID, false),
     /** 1.2.1 Escort the survivors home. */
-    HOMECOMING(3, 1, 0, Boss.BossType.NOX, true),
+    HOMECOMING(3, 1, 0, Boss.BossType.NOX, BulletType.NORMAL, true),
     /** 1.2.2 Infiltrate the mothership. */
-    TRUCE(4, 1, 1, Boss.BossType.OBELISK, false);
+    TRUCE(4, 1, 1, Boss.BossType.OBELISK, BulletType.MULTI, false);
 
     /** Ending number shown to the records system (1 to 4). */
     private final int endingNumber;
@@ -29,16 +31,19 @@ public enum StoryRoute {
     private final int secondChoice;
     /** Boss of stage 7. */
     private final Boss.BossType finalBoss;
+    /** Planned weapon used from stage 4. */
+    private final BulletType weapon;
     /** Whether grenades are given from stage 4. */
     private final boolean givesGrenades;
 
     StoryRoute(final int endingNumber, final int firstChoice,
             final int secondChoice, final Boss.BossType finalBoss,
-            final boolean givesGrenades) {
+            final BulletType weapon, final boolean givesGrenades) {
         this.endingNumber = endingNumber;
         this.firstChoice = firstChoice;
         this.secondChoice = secondChoice;
         this.finalBoss = finalBoss;
+        this.weapon = weapon;
         this.givesGrenades = givesGrenades;
     }
 
@@ -99,6 +104,11 @@ public enum StoryRoute {
 
     public Boss.BossType getFinalBoss() {
         return this.finalBoss;
+    }
+
+    /** Returns the planned route weapon from stage 4. */
+    public BulletType getWeapon() {
+        return this.weapon;
     }
 
     public boolean givesGrenades() {

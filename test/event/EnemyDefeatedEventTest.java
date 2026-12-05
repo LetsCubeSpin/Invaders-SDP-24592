@@ -90,5 +90,8 @@ class EnemyDefeatedEventTest {
                 DefeatedEnemyType.forBossId("UNLISTED_BOSS"));
         assertEquals(DefeatedEnemyType.UNKNOWN,
                 DefeatedEnemyType.forBossId(null));
+        for (String enemyId : new String[] {"A", "B", "C", "BONUS"})
+            assertEquals(DefeatedEnemyType.UNKNOWN,
+                    DefeatedEnemyType.forBossId(enemyId), enemyId);
     }
 }

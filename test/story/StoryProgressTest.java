@@ -1,6 +1,7 @@
 package story;
 
 import entity.Boss;
+import entity.BulletType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -90,6 +91,22 @@ class StoryProgressTest {
             assertEquals(route.getStageThreeBoss(), progress.bossForStage(3));
             assertEquals(route.getFinalBoss(), progress.bossForStage(7));
         }
+    }
+
+    @Test
+    void routeWeaponMetadataRemainsAvailableForPlanning() {
+        assertEquals(BulletType.MULTI, StoryRoute.HYBRID.getWeapon());
+        assertEquals(BulletType.RAPID, StoryRoute.HUMAN_VICTORY.getWeapon());
+        assertEquals(BulletType.NORMAL, StoryRoute.HOMECOMING.getWeapon());
+        assertEquals(BulletType.MULTI, StoryRoute.TRUCE.getWeapon());
+
+        StoryProgress progress = answered(0, 0);
+        assertEquals(BulletType.NORMAL,
+                progress.weaponForStage(3, BulletType.NORMAL));
+        assertEquals(BulletType.MULTI,
+                progress.weaponForStage(4, BulletType.NORMAL));
+        assertThrows(IllegalArgumentException.class,
+                () -> progress.weaponForStage(4, null));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package story;
 
 import entity.Boss;
+import entity.BulletType;
 
 /**
  * Remembers the answers given during one story run and tells, for each
@@ -141,6 +142,23 @@ public final class StoryProgress {
      */
     public static boolean isEnhancedBoss(final int stage, final int boss) {
         return stage == FINAL_BOSS_STAGE && (boss == 0 || boss == 1);
+    }
+
+    /**
+     * Returns the planned weapon for a stage without applying it to gameplay.
+     *
+     * @param stage stage number, 1 to 7
+     * @param shipWeapon planned player-ship weapon
+     * @return the selected ship weapon for early stages, otherwise the route weapon
+     */
+    public BulletType weaponForStage(final int stage,
+            final BulletType shipWeapon) {
+        checkStage(stage);
+        if (shipWeapon == null)
+            throw new IllegalArgumentException("shipWeapon must not be null.");
+        if (stage <= MID_BOSS_STAGE)
+            return shipWeapon;
+        return getRoute().getWeapon();
     }
 
     /**

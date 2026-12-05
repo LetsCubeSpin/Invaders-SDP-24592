@@ -59,6 +59,9 @@ try {
     Test-LauncherFailure '7' 1 @('Route TRUCE   |   Stage 7   |   EASY', 'HeadlessException') -Difficulty 'easy'
     Test-LauncherFailure '7' 1 @('Invincible: ON   Starting lives: 15', 'Enemy HP: 2.0x   Enemy speed: 0.5x', 'HeadlessException') `
         -Modifiers @('-StartingLives', '15', '-EnemyHpMultiplier', '2.0', '-Invincible', 'ON', '-EnemySpeedMultiplier', '0.5')
+    Test-LauncherFailure '7' 1 @('Route TRUCE   |   Stage 7   |   EASY', 'HeadlessException') `
+        -Modifiers @('-Ship', 'STANDARD')
+    Test-LauncherFailure '7' 1 'Ship must be STANDARD.' -Modifiers @('-Ship', 'RAPID')
     Test-LauncherFailure '7' 1 'Enemy HP multiplier must be between 0.25 and 4.0.' -Modifiers @('-EnemyHpMultiplier', '4.00000000000000001')
     Test-LauncherFailure '7' 1 'Enemy speed multiplier must be between 0.25 and 4.0.' -Modifiers @('-EnemySpeedMultiplier', '0.2499999999999999999')
 } finally {

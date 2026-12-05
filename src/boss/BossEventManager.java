@@ -27,6 +27,13 @@ public final class BossEventManager {
     }
 
     /**
+     * Removes a previously registered listener.
+     */
+    public void removeListener(final BossEventListener listener) {
+        this.listeners.remove(listener);
+    }
+
+    /**
      * Sends an event to all listeners.
      *
      * @param event

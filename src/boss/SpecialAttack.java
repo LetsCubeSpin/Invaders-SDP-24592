@@ -7,7 +7,6 @@ import engine.Cooldown;
 import engine.Core;
 import engine.DifficultyAdjustWhilePlaying;
 import entity.BossBullet;
-import entity.item.OrbitalAnnihilator;
 
 /**
  * Boss special attack (PRD 2.5). Each boss has one.

@@ -4,6 +4,7 @@ param(
     [string]$Route,
     [string]$Stage,
     [string]$Difficulty,
+    [string]$Ship,
     [string]$Invincible,
     [string]$StartingLives,
     [string]$EnemyHpMultiplier,
@@ -21,7 +22,12 @@ if ($fields.Count -gt 0) {
     $stageNumber = 0
     if (-not [int]::TryParse($Stage, [ref]$stageNumber)) { throw 'Stage must be an integer.' }
     if ($Difficulty.Trim() -ine 'EASY') { throw 'Difficulty must be EASY.' }
+    if ($PSBoundParameters.ContainsKey('Ship') -and $Ship.Trim() -ine 'STANDARD') {
+        throw 'Ship must be STANDARD.'
+    }
     $selection = @($Route, [string]$stageNumber, 'EASY')
+} elseif ($PSBoundParameters.ContainsKey('Ship')) {
+    throw 'Ship requires -Route, -Stage and -Difficulty.'
 }
 $modifierOptions = [ordered]@{
     Invincible = '--invincible'

@@ -123,6 +123,16 @@ class StoryDebugLauncherTest {
     void acceptsSelectionArgumentsAndIndependentNamedOverrides() {
         String[] original = {"TRUCE", "7", "EASY"};
         assertEquals(StoryDebugModifiers.defaults(), StoryDebugSelection.parse(original).modifiers());
+        assertEquals(StoryDebugSelection.parse(original),
+                StoryDebugSelection.parse(new String[]{"TRUCE", "7", "EASY", "STANDARD"}));
+        assertEquals(StoryDebugSelection.parse(original).arguments(),
+                StoryDebugSelection.parse(new String[]{"TRUCE", "7", "EASY", "STANDARD"}).arguments());
+        assertThrows(IllegalArgumentException.class,
+                () -> StoryDebugSelection.parse(new String[]{"TRUCE", "7", "EASY", "RAPID"}));
+        assertEquals(StoryDebugSelection.parse(new String[]{
+                        "TRUCE", "7", "EASY", "--invincible", "ON"}),
+                StoryDebugSelection.parse(new String[]{
+                        "TRUCE", "7", "EASY", "STANDARD", "--invincible", "ON"}));
         List<String> args = new ArrayList<>(List.of(original));
         args.addAll(List.of("--enemy-speed-multiplier", "1.75"));
         var partial = StoryDebugSelection.parse(args.toArray(String[]::new));
@@ -157,6 +167,16 @@ class StoryDebugLauncherTest {
         var args = new ArrayList<>(List.of("HOMECOMING", "3", "EASY"));
         args.addAll(List.of(options.split(" ")));
         assertThrows(IllegalArgumentException.class, () -> StoryDebugSelection.parse(args.toArray(String[]::new)));
+    }
+
+    @Test
+    void debugPreviewKeepsPlannedRouteEquipmentSeparateFromActualStartingEquipment() {
+        StoryDebugSelection choice = StoryDebugSelection.parse(
+                new String[]{"HOMECOMING", "4", "EASY"});
+        assertTrue(choice.describe().contains("Story planned weapon: NORMAL"));
+        assertTrue(choice.describe().contains("Story grenade reward: granted"));
+        assertTrue(choice.describe().contains(
+                "Current starting equipment: NORMAL bullets and zero grenades."));
     }
 
     @ParameterizedTest

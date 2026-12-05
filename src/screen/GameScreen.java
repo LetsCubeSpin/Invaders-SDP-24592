@@ -206,7 +206,8 @@ public class GameScreen extends Screen {
     private final int playerCount;
 	private List<PlayerSlot> players;
     private PlayerShipControls playerShipControls;
-    private final PlayerControls playerControls = new PlayerControls();
+    private final PlayerAbilityControls playerAbilityControls =
+            new PlayerAbilityControls();
 	private int sharedLives;
 	private int maxSharedLives;
     /** Bonus enemy ship that appears sometimes. */
@@ -945,13 +946,13 @@ public class GameScreen extends Screen {
 		this.playerShipControls.updatePrimaryPlayer();
 		if (this.ship.getPositionX() != initialX)
 			this.clampShipPosition();
-		this.playerControls.updatePrimaryPlayer();
+		this.playerAbilityControls.updatePrimaryPlayer();
 		updateSecondaryPlayerControls();
 	}
 
 	private void updateSecondaryPlayerControls() {
 		this.playerShipControls.updateSecondaryPlayers();
-		this.playerControls.updateSecondaryPlayers();
+		this.playerAbilityControls.updateSecondaryPlayers();
 	}
 
 	private void updateEnemySystems() {
@@ -2243,11 +2244,8 @@ public class GameScreen extends Screen {
         }
     }
 
-    /**
-     * Keeps player input rules together while acting on the screen's shared
-     * world state.
-     */
-    private final class PlayerControls {
+    /** Owns player abilities that act on the screen's shared world state. */
+    private final class PlayerAbilityControls {
         private void updatePrimaryPlayer() {
             if (GameScreen.this.playerStatus.isAlive()
                     && !GameScreen.this.ship.isDestroyed()) {
