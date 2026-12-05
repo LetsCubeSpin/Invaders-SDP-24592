@@ -1824,12 +1824,6 @@ public class GameScreen extends Screen {
 	 * @return Boss to spawn on that stage.
 	 */
 
-    /**
-	static Boss.BossType bossTypeForLevel(final int level) {
-		return level <= firstBossLevel() ? Boss.BossType.ARGUS
-				: Boss.BossType.NOX;
-	}
-     */
     static Boss.BossType bossTypeForLevel(final int level) {
         if (level <= firstBossLevel())
             return Boss.BossType.ARGUS;
@@ -2008,7 +2002,8 @@ public class GameScreen extends Screen {
 	private void recordBossDefeat(final Boss.BossType bossType) {
 		if (this.runSession == null)
 			return;
-		DefeatedEnemyType type = classifyBoss(bossType);
+		DefeatedEnemyType type = DefeatedEnemyType.forBossId(
+				bossType.getId());
 		this.recordsEvents.publish(new EnemyDefeatedEvent(
 				this.runSession.getRunId(), newDefeatId(type), type));
 	}
@@ -2027,28 +2022,6 @@ public class GameScreen extends Screen {
 	 */
 	private static String newDefeatId(final DefeatedEnemyType type) {
 		return type.name() + DEFEAT_ID_SEPARATOR + UUID.randomUUID();
-	}
-
-	/**
-	 * Classifies a defeated boss for its defeat event.
-	 *
-	 * @param bossType
-	 *            Kind of boss that was defeated.
-	 * @return Classification of the boss, UNKNOWN for an unlisted kind.
-	 */
-	static DefeatedEnemyType classifyBoss(final Boss.BossType bossType) {
-		switch (bossType) {
-		    case ARGUS:
-			    return DefeatedEnemyType.BOSS_A;
-		    case NOX:
-			    return DefeatedEnemyType.BOSS_B;
-            case VESPERA:
-                return DefeatedEnemyType.BOSS_C;
-			case OBELISK:
-				return DefeatedEnemyType.BOSS_D;
-		    default:
-			    return DefeatedEnemyType.UNKNOWN;
-		}
 	}
 
     /*

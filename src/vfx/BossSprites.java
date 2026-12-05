@@ -52,18 +52,12 @@ public final class BossSprites {
 
     /** Returns pixel colors indexed [x][y], with null for transparent cells. */
     public static Color[][] forType(final BossType type) {
-        switch (type) {
-        case ARGUS:
-            return ARMORED;
-        case NOX:
-            return INTERCEPTOR;
-        case VESPERA:
-            return CARRIER;
-        case OBELISK:
-            return OBELISK;
-        default:
-            throw new IllegalArgumentException("Unknown boss type: " + type);
-        }
+        return switch (type) {
+            case ARGUS -> ARMORED;
+            case NOX -> INTERCEPTOR;
+            case VESPERA -> CARRIER;
+            case OBELISK -> OBELISK;
+        };
     }
 
     private static Color[][] parse(final BossType type, final String... rows) {

@@ -124,16 +124,12 @@ public final class StoryProgress {
             boss = getRoute().getFinalBoss();
         if (boss == null)
             return -1;
-        switch (boss) {
-        case ARGUS:
-            return 0;
-        case NOX:
-            return 1;
-        case VESPERA:
-            return 2;
-        default:
-            return 3;
-        }
+        return switch (boss) {
+            case ARGUS -> 0;
+            case NOX -> 1;
+            case VESPERA -> 2;
+            case OBELISK -> 3;
+        };
     }
 
     /**

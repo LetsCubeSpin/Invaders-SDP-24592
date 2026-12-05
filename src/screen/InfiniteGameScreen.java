@@ -20,6 +20,7 @@ import records.RunSession;
 import hud.AchievementToast;
 import records.RecordsService;
 import event.EnemyDefeatedEvent;
+import event.DefeatedEnemyType;
 import event.GameplayEventIds;
 import event.GameplayEventPublisher;
 import event.PlayerHitSource;
@@ -55,9 +56,8 @@ public class InfiniteGameScreen extends Screen {
 	private static final int ENEMIES_PER_WAVE = 8;
 	private static final int BOSS_WAVE_INTERVAL = 5;
 	private static final int MAX_BOSS_MINIONS = 2;
-	private static final Boss.BossType[] ENDLESS_BOSSES = {
-			Boss.BossType.ARGUS, Boss.BossType.NOX,
-			Boss.BossType.VESPERA, Boss.BossType.OBELISK };
+	private static final Boss.BossType[] ENDLESS_BOSSES =
+			Boss.BossType.values();
 	private static final int MINIMUM_SPAWN_INTERVAL = 300;
 	private static final int SPAWN_INTERVAL_STEP = 10;
 	private static final int KILLS_PER_SPEED_UP = 20;
@@ -640,7 +640,8 @@ public class InfiniteGameScreen extends Screen {
 		this.score += boss.getType().getPointValue();
 		this.shipsDestroyed++;
 		if (this.runSession != null) {
-			var type = GameScreen.classifyBoss(boss.getType());
+			var type = DefeatedEnemyType.forBossId(
+					boss.getType().getId());
 			this.recordsEvents.publish(new EnemyDefeatedEvent(getActiveRunId(),
 					GameplayEventIds.newId(type.name()), type));
 		}

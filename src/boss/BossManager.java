@@ -221,7 +221,8 @@ public final class BossManager {
         if (this.gameplayEvents == null || this.runId == null
                 || this.runId.trim().isEmpty())
             return;
-        DefeatedEnemyType type = classify(defeated.getType());
+        DefeatedEnemyType type = DefeatedEnemyType.forBossId(
+                defeated.getType().getId());
         this.gameplayEvents.publish(new BossDefeatedEvent(this.runId,
                 defeatIdOf(defeated, type), type, duration));
     }
@@ -243,26 +244,6 @@ public final class BossManager {
             this.defeatIds.put(defeated, id);
         }
         return id;
-    }
-
-    /**
-     * @param type
-     *            Kind of boss.
-     * @return Classification of the boss, UNKNOWN for an unlisted kind.
-     */
-    private static DefeatedEnemyType classify(final Boss.BossType type) {
-        switch (type) {
-        case ARGUS:
-            return DefeatedEnemyType.BOSS_A;
-        case NOX:
-            return DefeatedEnemyType.BOSS_B;
-        case VESPERA:
-            return DefeatedEnemyType.BOSS_C;
-		case OBELISK:
-			return DefeatedEnemyType.BOSS_D;
-        default:
-            return DefeatedEnemyType.UNKNOWN;
-        }
     }
 
     /**

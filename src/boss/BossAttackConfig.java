@@ -228,17 +228,12 @@ public final class BossAttackConfig {
      *         cooldowns are not shared between bosses.
      */
     public static BossAttackConfig forType(final Boss.BossType type) {
-        switch (type) {
-			case OBELISK:
-				return createBossD();
-            case VESPERA:
-                return createBossC();
-            case NOX:
-                return createBossB();
-            case ARGUS:
-            default:
-                return createBossA();
-        }
+        return switch (type) {
+            case ARGUS -> createArgus();
+            case NOX -> createNox();
+            case VESPERA -> createVespera();
+            case OBELISK -> createObelisk();
+        };
     }
 
     /**
@@ -262,12 +257,12 @@ public final class BossAttackConfig {
     }
 
     /**
-     * Boss A: slow, attacks every 2 seconds.
+     * ARGUS is slow and attacks every 2 seconds.
      * Phase 1 single shot, phase 2 multi shot, phase 3 spread + special.
      *
-     * @return Attack data of boss A.
+     * @return ARGUS attack data.
      */
-    private static BossAttackConfig createBossA() {
+    private static BossAttackConfig createArgus() {
         PhaseConfig phase1 = new PhaseConfig(1.0, false)
                 .add(new AttackPattern.SingleShot(3), 1);
         PhaseConfig phase2 = new PhaseConfig(0.75, false)
@@ -282,11 +277,11 @@ public final class BossAttackConfig {
     }
 
     /**
-     * Boss B: fast, attacks every 1.5 seconds.
+     * NOX is fast and attacks every 1.5 seconds.
      *
-     * @return Attack data of boss B.
+     * @return NOX attack data.
      */
-    private static BossAttackConfig createBossB() {
+    private static BossAttackConfig createNox() {
         PhaseConfig phase1 = new PhaseConfig(1.0, false)
                 .add(new AttackPattern.SingleShot(4), 2)
                 .add(new AttackPattern.MultiShot(4, 75, 90, 105), 1);
@@ -302,12 +297,12 @@ public final class BossAttackConfig {
     }
 
     /**
-     * Boss C (VESPERA): summons Enemy A in phase 1, Enemy B in phase 2,
+     * VESPERA summons Enemy A in phase 1, Enemy B in phase 2,
      * and Enemy C in phase 3 periodically.
      *
-     * @return Attack data of boss C.
+     * @return VESPERA attack data.
      */
-    private static BossAttackConfig createBossC() {
+    private static BossAttackConfig createVespera() {
         PhaseConfig phase1 = new PhaseConfig(1.0, false)
                 .add(new AttackPattern.SingleShot(3.5), 2)
                 .withSummon(EnemyType.A, 4500, 2);
@@ -323,12 +318,12 @@ public final class BossAttackConfig {
     }
 
 	/**
-	 * Boss D (OBELISK): periodic shield in phase 2, Orbital Annihilator laser
+	 * OBELISK uses a periodic shield in phase 2, Orbital Annihilator laser
 	 * beam in phase 3.
 	 *
-	 * @return Attack data of boss D.
+	 * @return OBELISK attack data.
 	 */
-	private static BossAttackConfig createBossD() {
+	private static BossAttackConfig createObelisk() {
 		PhaseConfig phase1 = new PhaseConfig(1.0, false)
 				.add(new AttackPattern.SingleShot(4.0), 2)
 				.add(new AttackPattern.MultiShot(3.5, 75, 90, 105), 1);
