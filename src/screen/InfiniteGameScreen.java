@@ -96,6 +96,7 @@ public class InfiniteGameScreen extends Screen {
 	/** Prevents replaying the urgent track while the team remains on one shared life. */
 	private boolean lowLivesMusicStarted;
 	private RunSession runSession;
+	private boolean activePlayStarted;
 	private boolean abandoned;
 	private RecordsService recordsService;
 	private final GameplayEventRecorder eventRecorder;
@@ -266,7 +267,7 @@ public class InfiniteGameScreen extends Screen {
 				// Infinite Mode never ends unless every life is lost, so Esc
 				// ends the run like a game over and Core records it. Only a
 				// run left before any active play has nothing to record.
-				if (runSession != null && runSession.getActiveDurationMillis(now) == 0) {
+				if (runSession != null && !this.activePlayStarted) {
 					this.abandoned = true;
 					if (recordsService != null) recordsService.abandonRun(runSession.getRunId());
 				}
@@ -276,6 +277,7 @@ public class InfiniteGameScreen extends Screen {
 				return;
 			}
 
+			this.activePlayStarted = true;
 			updatePlayerControls();
 			if (this.bossManager == null)
 				spawnEnemy();
