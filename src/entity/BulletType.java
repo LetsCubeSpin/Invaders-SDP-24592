@@ -1,29 +1,30 @@
 package entity;
 
+/** Bullet loadout metadata retained for Story route previews. */
 public enum BulletType {
-    NORMAL(-6, 1,0),
-    RAPID(-6,2,100),
-    MULTI(-6,3,0);
+    NORMAL(-6, 1, 0),
+    RAPID(-6, 2, 100),
+    MULTI(-6, 3, 0);
 
     private final int speed;
     private final int shotCount;
     private final int shotDelay;
 
-    BulletType(int speed, int shot_count, int shot_delay) {
+    BulletType(final int speed, final int shotCount, final int shotDelay) {
         this.speed = speed;
-        this.shotCount = shot_count;
-        this.shotDelay = shot_delay;
+        this.shotCount = shotCount;
+        this.shotDelay = shotDelay;
     }
 
     public int getSpeed() {
-        return speed;
+        return this.speed;
     }
 
     public int getShotCount() {
-        return shotCount;
+        return this.shotCount;
     }
 
     public int getShotDelay() {
-        return shotDelay;
+        return this.shotDelay;
     }
 }

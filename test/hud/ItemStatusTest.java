@@ -86,17 +86,17 @@ class ItemStatusTest {
         ItemStatus other = new ItemStatus(1, buffs(Icon.SHIELD, 5, Icon.BUFF, 7), 0);
 
         draw.initDrawing(screen);
-        assertEquals(0, draw.drawItemStrip(screen, Arrays.asList(none)),
+        assertEquals(0, draw.drawItemStrip(Arrays.asList(none)),
                 "an empty strip leaves all of it free");
-        assertEquals(0, draw.drawItemStrip(screen, Arrays.asList(none, none)));
-        int single = draw.drawItemStrip(screen, Arrays.asList(one));
-        draw.completeDrawing(screen);
+        assertEquals(0, draw.drawItemStrip(Arrays.asList(none, none)));
+        int single = draw.drawItemStrip(Arrays.asList(one));
+        draw.completeDrawing();
 
         draw.initDrawing(screen);
-        int both = draw.drawItemStrip(screen, Arrays.asList(one, other));
+        int both = draw.drawItemStrip(Arrays.asList(one, other));
         javax.imageio.ImageIO.write((BufferedImage) buffer.get(null), "png",
                 directory.resolve("strip-two-players.png").toFile());
-        draw.completeDrawing(screen);
+        draw.completeDrawing();
 
         assertTrue(single > 0 && single < screen.getWidth() / 3,
                 "one player's grenades and shield take little room: " + single);

@@ -22,6 +22,18 @@ class BossManagerDefeatEventTest {
     private final GameplayEventPublisher bus = new GameplayEventPublisher();
     private final List<BossDefeatedEvent> defeats = new ArrayList<BossDefeatedEvent>();
 
+    @Test
+    void bossDisplayNamesUseStableEventIds() {
+        assertEquals("ARGUS", Boss.BossType.ARGUS.getDisplayName());
+        assertEquals("NOX", Boss.BossType.NOX.getDisplayName());
+        assertEquals("VESPERA", Boss.BossType.VESPERA.getDisplayName());
+        assertEquals("OBELISK", Boss.BossType.OBELISK.getDisplayName());
+        assertEquals("BOSS_A", Boss.BossType.ARGUS.getId());
+        assertEquals("BOSS_B", Boss.BossType.NOX.getId());
+        assertEquals("BOSS_C", Boss.BossType.VESPERA.getId());
+        assertEquals("BOSS_D", Boss.BossType.OBELISK.getId());
+    }
+
     private BossManager manager(final String runId) {
         BossManager manager = new BossManager(new Random(1), () -> now[0]);
         manager.connectGameplayEvents(bus, runId);
@@ -41,7 +53,7 @@ class BossManagerDefeatEventTest {
     @Test
     void aDefeatIsPublishedOnceWithItsTypeAndBattleDuration() {
         BossManager manager = manager("run");
-        Boss boss = spawn(manager, Boss.BossType.BOSS_B);
+        Boss boss = spawn(manager, Boss.BossType.NOX);
         frame(manager);
 
         now[0] += 1_500L;
@@ -68,13 +80,13 @@ class BossManagerDefeatEventTest {
     @Test
     void eachBossGetsItsOwnEventAndDuration() {
         BossManager manager = manager("run");
-        Boss first = spawn(manager, Boss.BossType.BOSS_A);
+        Boss first = spawn(manager, Boss.BossType.ARGUS);
         frame(manager);
         now[0] += 1_000L;
         first.takeDamage(first.getMaxHealth());
         manager.sync();
 
-        Boss second = manager.spawn(new BossSpawnRequest(Boss.BossType.BOSS_B, 100, 78, 5, 0));
+        Boss second = manager.spawn(new BossSpawnRequest(Boss.BossType.NOX, 100, 78, 5, 0));
         frame(manager);
         now[0] += 3_000L;
         second.takeDamage(second.getMaxHealth());
@@ -94,7 +106,7 @@ class BossManagerDefeatEventTest {
         BossManager manager = manager("run");
         List<BossEvent.Type> bossEvents = new ArrayList<BossEvent.Type>();
         manager.getEventManager().addListener(event -> bossEvents.add(event.getType()));
-        Boss boss = spawn(manager, Boss.BossType.BOSS_A);
+        Boss boss = spawn(manager, Boss.BossType.ARGUS);
 
         boss.takeDamage(boss.getMaxHealth());
         manager.sync();
@@ -106,7 +118,7 @@ class BossManagerDefeatEventTest {
     @Test
     void theStartCountdownIsNotPartOfTheBattle() {
         BossManager manager = manager("run");
-        Boss boss = spawn(manager, Boss.BossType.BOSS_A);
+        Boss boss = spawn(manager, Boss.BossType.ARGUS);
 
         // GameScreen spawns the boss, then runs no boss frame until its
         // start countdown is over.
@@ -126,7 +138,7 @@ class BossManagerDefeatEventTest {
     @Test
     void aBossDefeatedBeforeItsBattleStartsHasNoDuration() {
         BossManager manager = manager("run");
-        Boss boss = spawn(manager, Boss.BossType.BOSS_A);
+        Boss boss = spawn(manager, Boss.BossType.ARGUS);
 
         now[0] += 6_000L;
         boss.takeDamage(boss.getMaxHealth());
@@ -148,7 +160,7 @@ class BossManagerDefeatEventTest {
 
         assertEquals(Boss.BossType.values().length, defeats.size());
         for (int i = 0; i < defeats.size(); i++) {
-            String expected = Boss.BossType.values()[i].name();
+            String expected = Boss.BossType.values()[i].getId();
             assertEquals(expected, defeats.get(i).getBossType().name(),
                     "no boss type is reported as UNKNOWN");
             assertTrue(defeats.get(i).getEventId().startsWith(expected + ":"));
@@ -162,9 +174,9 @@ class BossManagerDefeatEventTest {
         manager.getEventManager().addListener(event -> {
             if (event.getType() == BossEvent.Type.DEFEATED && next[0] == null)
                 next[0] = manager.spawn(
-                        new BossSpawnRequest(Boss.BossType.BOSS_B, 100, 78, 5, 0));
+                        new BossSpawnRequest(Boss.BossType.NOX, 100, 78, 5, 0));
         });
-        Boss first = spawn(manager, Boss.BossType.BOSS_A);
+        Boss first = spawn(manager, Boss.BossType.ARGUS);
         frame(manager);
 
         now[0] += 1_000L;
@@ -193,12 +205,12 @@ class BossManagerDefeatEventTest {
     @Test
     void nothingIsPublishedOutsideARecordedRun() {
         BossManager unrecorded = manager(null);
-        Boss boss = spawn(unrecorded, Boss.BossType.BOSS_A);
+        Boss boss = spawn(unrecorded, Boss.BossType.ARGUS);
         boss.takeDamage(boss.getMaxHealth());
         unrecorded.sync();
 
         BossManager unconnected = new BossManager(new Random(1), () -> now[0]);
-        Boss other = spawn(unconnected, Boss.BossType.BOSS_A);
+        Boss other = spawn(unconnected, Boss.BossType.ARGUS);
         other.takeDamage(other.getMaxHealth());
         unconnected.sync();
 

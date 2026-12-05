@@ -39,7 +39,7 @@ public final class BossTypeByLevelTest {
 			reachable.add(type);
 		}
 		for (Boss.BossType type : Boss.BossType.values()) {
-			if (type == Boss.BossType.BOSS_D) {
+			if (type == Boss.BossType.OBELISK) {
 				continue; // Story-exclusive boss (TRUCE route)
 			}
 			check(reachable.contains(type),
@@ -49,7 +49,7 @@ public final class BossTypeByLevelTest {
 
 	private static void checkFirstBossStageOpensWithTheSlowBoss() {
 		int first = GameScreen.firstBossLevel();
-		check(GameScreen.bossTypeForLevel(first) == Boss.BossType.BOSS_A,
+		check(GameScreen.bossTypeForLevel(first) == Boss.BossType.ARGUS,
 				"The first boss stage (" + first + ") uses the slow boss");
 	}
 
@@ -58,8 +58,8 @@ public final class BossTypeByLevelTest {
 	 * how they play and not only in the size of their health bar.
 	 */
 	private static void checkBossesDifferInMoreThanHealth() {
-		Boss.BossType slow = Boss.BossType.BOSS_A;
-		Boss.BossType fast = Boss.BossType.BOSS_B;
+		Boss.BossType slow = Boss.BossType.ARGUS;
+		Boss.BossType fast = Boss.BossType.NOX;
 
 		check(slow.getMaxHealth() != fast.getMaxHealth(),
 				"The two bosses differ in health");

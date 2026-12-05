@@ -217,12 +217,6 @@ public final class RunSession {
 		return clear;
 	}
 
-	/** @return the stages cleared so far, in order. */
-	public List<StageClear> getStagesCleared() {
-		return Collections.unmodifiableList(
-				new ArrayList<StageClear>(this.stagesCleared));
-	}
-
 	/** Records that a wave started; waves add up over the whole run. */
 	public void waveStarted() {
 		if (this.completedRecord == null)

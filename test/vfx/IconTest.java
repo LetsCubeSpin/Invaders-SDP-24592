@@ -1,7 +1,5 @@
 package vfx;
 
-import entity.ShipType;
-
 /** Checks the UI icons and custom ship sprites are well-formed. */
 public final class IconTest {
 
@@ -39,11 +37,9 @@ public final class IconTest {
 		check(Icon.PLAY.getColor(4, 2) != Icon.PLAY.getColor(4, 0),
 				"Rocket window differs from its body");
 
-		for (ShipType type : ShipType.values()) {
-			boolean[][] sprite = ShipSprites.forType(type);
-			check(sprite.length == 13 && sprite[0].length == 8,
-					type + " sprite matches the 13x8 ship hitbox");
-		}
+		boolean[][] ship = ShipSprites.playerShip();
+		check(ship.length == 13 && ship[0].length == 8,
+				"Player ship sprite matches the 13x8 ship hitbox");
 		java.awt.Color[][] bullet = ShipSprites.playerBullet();
 		check(bullet.length == 3 && bullet[0].length == 5,
 				"Player bullet matches the 3x5 bullet hitbox");

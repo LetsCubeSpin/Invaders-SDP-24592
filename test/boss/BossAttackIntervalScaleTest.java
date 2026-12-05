@@ -39,14 +39,14 @@ class BossAttackIntervalScaleTest {
 
     @Test
     void scaleOfOneKeepsTheSameSetup() {
-        BossAttackConfig original = BossAttackConfig.forType(Boss.BossType.BOSS_A);
+        BossAttackConfig original = BossAttackConfig.forType(Boss.BossType.ARGUS);
         assertSame(original, original.withIntervalScale(1.0));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY})
     void invalidScalesAreRejected(final double scale) {
-        BossAttackConfig original = BossAttackConfig.forType(Boss.BossType.BOSS_B);
+        BossAttackConfig original = BossAttackConfig.forType(Boss.BossType.NOX);
         assertThrows(IllegalArgumentException.class,
                 () -> original.withIntervalScale(scale));
     }
@@ -109,7 +109,7 @@ class BossAttackIntervalScaleTest {
     void vesperaStillFiresNormalShotsBetweenRingBurstsInPhaseThree() {
         // Phase 3 used to fire only ring bursts when just the normal interval
         // was scaled: 2160 x 0.6 = 1296 ms, longer than the 1200 ms cooldown.
-        BossAttackConfig scaled = BossAttackConfig.forType(Boss.BossType.BOSS_C, 1.2);
+        BossAttackConfig scaled = BossAttackConfig.forType(Boss.BossType.VESPERA, 1.2);
         int normal = normalInterval(scaled, 3);
         int special = scaled.getSpecialAttack().getCooldownMilliseconds();
         assertEquals(1296, normal);
@@ -120,7 +120,7 @@ class BossAttackIntervalScaleTest {
     @Test
     void spawnedStoryBossUsesTheScaledSpecialCooldown() throws Exception {
         BossManager manager = new BossManager(new Random(1));
-        manager.spawn(request(Boss.BossType.BOSS_C), StoryDebugModifiers.defaults(), 1.2);
+        manager.spawn(request(Boss.BossType.VESPERA), StoryDebugModifiers.defaults(), 1.2);
         java.lang.reflect.Field field = BossAttackSystem.class.getDeclaredField("config");
         field.setAccessible(true);
         BossAttackConfig config = (BossAttackConfig) field.get(manager.getAttackSystem());
@@ -131,10 +131,10 @@ class BossAttackIntervalScaleTest {
     void invalidScaleLeavesTheManagerWithoutABoss() {
         BossManager manager = new BossManager(new Random(1));
         assertThrows(IllegalArgumentException.class,
-                () -> manager.spawn(request(Boss.BossType.BOSS_A),
+                () -> manager.spawn(request(Boss.BossType.ARGUS),
                         StoryDebugModifiers.defaults(), 0.0));
         assertNull(manager.getBoss());
-        assertNotNull(manager.spawn(request(Boss.BossType.BOSS_A),
+        assertNotNull(manager.spawn(request(Boss.BossType.ARGUS),
                 StoryDebugModifiers.defaults()));
     }
 }

@@ -158,6 +158,6 @@ public class ShipColorScreen extends MenuScreen {
                 this.secondPlayerPreviewShip, getColorBarBounds(),
                 this.editingCustomColor, this.selectedPlayerIndex);
 
-        this.drawManager.completeDrawing(this);
+        this.drawManager.completeDrawing();
     }
 }

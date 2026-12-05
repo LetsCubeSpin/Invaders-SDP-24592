@@ -19,12 +19,12 @@ class BossCSummonTest {
 
     @Test
     void bossCConfigEnablesSummonsPerPhaseAndOtherBossesDoNot() {
-        assertFalse(BossAttackConfig.forType(Boss.BossType.BOSS_A)
+        assertFalse(BossAttackConfig.forType(Boss.BossType.ARGUS)
                 .getPhase(1).isSummonEnabled());
-        assertFalse(BossAttackConfig.forType(Boss.BossType.BOSS_B)
+        assertFalse(BossAttackConfig.forType(Boss.BossType.NOX)
                 .getPhase(1).isSummonEnabled());
 
-        BossAttackConfig bossC = BossAttackConfig.forType(Boss.BossType.BOSS_C);
+        BossAttackConfig bossC = BossAttackConfig.forType(Boss.BossType.VESPERA);
         assertTrue(bossC.getPhase(1).isSummonEnabled());
         assertEquals(EnemyType.A, bossC.getPhase(1).getSummonEnemyType());
 
@@ -98,7 +98,7 @@ class BossCSummonTest {
             throws InterruptedException {
         BossManager manager = new BossManager(new Random(0));
         Boss boss = manager.spawn(new BossSpawnRequest(
-                Boss.BossType.BOSS_C, 180, 78, 7, 0));
+                Boss.BossType.VESPERA, 180, 78, 7, 0));
         assertNotNull(boss);
         assertEquals(1, boss.getPhase());
 

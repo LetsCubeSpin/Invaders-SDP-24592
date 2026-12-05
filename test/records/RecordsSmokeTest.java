@@ -676,7 +676,7 @@ private static void testRecordsPageNavigationAndRender() {
 						RunOrder.SCORE, RunFilter.ALL, 0, 0, recordsPageInt(list, "firstAchievement"));
 				javax.imageio.ImageIO.write((java.awt.image.BufferedImage) buffer.get(null),
 						"png", directory.resolve("achievements-scrolled.png").toFile());
-				draw.completeDrawing(page);
+				draw.completeDrawing();
 			} finally {
 				crowded.close();
 			}
@@ -686,7 +686,7 @@ private static void testRecordsPageNavigationAndRender() {
 					firstTiers(Achievement.values()), true, 0);
 			javax.imageio.ImageIO.write((java.awt.image.BufferedImage) buffer.get(null),
 					"png", directory.resolve("results.png").toFile());
-			draw.completeDrawing(page);
+			draw.completeDrawing();
 			System.out.println("UI review images: " + directory.toAbsolutePath());
 		} catch (Exception exception) {
 			throw new AssertionError("records page navigation/render test failed", exception);
@@ -708,7 +708,7 @@ private static void renderRecordsPage(final engine.DrawManager draw, final scree
 		javax.imageio.ImageIO.write((java.awt.image.BufferedImage) buffer.get(null),
 				"png", image.toFile());
 	}
-	draw.completeDrawing(page);
+	draw.completeDrawing();
 }
 
 /** Lets the records page take keys at once instead of after the opening delay. */

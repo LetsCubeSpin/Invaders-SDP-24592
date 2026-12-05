@@ -7,7 +7,6 @@ import engine.Cooldown;
 import engine.Core;
 import engine.DifficultyAdjustWhilePlaying;
 import entity.BossBullet;
-import entity.item.OrbitalAnnihilator;
 
 /**
  * Boss special attack (PRD 2.5). Each boss has one.
@@ -198,60 +197,6 @@ public abstract class SpecialAttack {
                 bullets.add(BossBullet.fromAngle(originX, originY,
                         this.offset + i * step, adjustedSpeed, damage, true));
             this.offset = (this.offset + step / 2) % 360.0;
-            return bullets;
-        }
-    }
-
-    /**
-     * Many bullets over a wide angle towards the player.
-     */
-    public static final class WideSpread extends SpecialAttack {
-
-        /** Number of bullets. */
-        private final int count;
-        /** Total angle of the fan in degrees. */
-        private final double spreadAngle;
-        /** Speed in pixels per frame. */
-        private final double speed;
-
-        /**
-         * Constructor.
-         *
-         * @param cooldownMilliseconds
-         *            Time until it can be used again.
-         * @param windupMilliseconds
-         *            Time between the warning and the attack.
-         * @param count
-         *            Number of bullets, at least 2.
-         * @param spreadAngle
-         *            Total angle of the fan in degrees.
-         * @param speed
-         *            Speed in pixels per frame.
-         */
-        public WideSpread(final int cooldownMilliseconds,
-                final int windupMilliseconds, final int count,
-                final double spreadAngle, final double speed) {
-            super("wide_spread", cooldownMilliseconds, windupMilliseconds);
-            if (count < 2)
-                throw new IllegalArgumentException(
-                        "Wide spread needs at least two bullets.");
-            this.count = count;
-            this.spreadAngle = spreadAngle;
-            this.speed = speed;
-        }
-
-        @Override
-        protected List<BossBullet> perform(final int originX,
-                final int originY, final int targetX, final int targetY,
-                final int damage) {
-            double center = BossBullet.angleTo(originX, originY, targetX,
-                    targetY);
-            double step = this.spreadAngle / (this.count - 1);
-            double first = center - this.spreadAngle / 2;
-            List<BossBullet> bullets = new ArrayList<BossBullet>();
-            for (int i = 0; i < this.count; i++)
-                bullets.add(BossBullet.fromAngle(originX, originY,
-                        first + i * step, this.speed, damage, true));
             return bullets;
         }
     }

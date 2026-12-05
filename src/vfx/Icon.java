@@ -241,17 +241,7 @@ public enum Icon {
 	}
 
 	Icon(final String legend, final Color[] colors, final String... rows) {
-		this.pixels = new Color[rows[0].length()][rows.length];
-		for (int y = 0; y < rows.length; y++) {
-			if (rows[y].length() != rows[0].length())
-				throw new IllegalArgumentException(
-						"Icon rows must all have the same width.");
-			for (int x = 0; x < rows[y].length(); x++) {
-				int key = legend.indexOf(rows[y].charAt(x));
-				if (key >= 0)
-					this.pixels[x][y] = colors[key];
-			}
-		}
+		this.pixels = PixelArt.colors(legend, colors, rows);
 	}
 
 	/**
