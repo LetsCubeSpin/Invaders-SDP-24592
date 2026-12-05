@@ -1,7 +1,6 @@
 package story;
 
 import entity.Boss;
-import entity.BulletType;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -48,13 +47,6 @@ class StoryRouteTest {
                 StoryRoute.HUMAN_VICTORY.getStageThreeBoss());
         assertEquals(StoryRoute.HOMECOMING.getStageThreeBoss(),
                 StoryRoute.TRUCE.getStageThreeBoss());
-    }
-
-    @Test
-    void routeWeaponsMatchTheStory() {
-        assertEquals(BulletType.MULTI, StoryRoute.HYBRID.getWeapon());
-        assertEquals(BulletType.RAPID, StoryRoute.HUMAN_VICTORY.getWeapon());
-        assertEquals(BulletType.NORMAL, StoryRoute.HOMECOMING.getWeapon());
     }
 
     @Test

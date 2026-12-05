@@ -31,7 +31,6 @@ import entity.BonusEnemyManager;
 import entity.Boss;
 import entity.BossBullet;
 import entity.BulletPool;
-import entity.BulletType;
 import vfx.ParticleSystem;
 import entity.EnemyShip;
 import entity.EnemyShipFormation;
@@ -681,8 +680,6 @@ public class GameScreen extends Screen {
 			positionX += index == 0 ? -20 : 20;
 		Ship playerShip = new Ship(positionX, this.height - 30, this.shipType);
 		playerShip.setBaseColor(ShipCustomization.getColor(index));
-		if (this.storyStage != null)
-			playerShip.setBulletType(BulletType.NORMAL);
 		return playerShip;
 	}
 
@@ -962,7 +959,6 @@ public class GameScreen extends Screen {
 
 		updateBossAndSummons();
 		updateSummonedEnemies();
-		updatePlayerBursts();
 		this.enemyShipFormation.update();
 		this.enemyShipFormation.shoot(this.bullets,
 				chooseRandomLivingTargetShip());
@@ -1029,16 +1025,6 @@ public class GameScreen extends Screen {
 			if (!hitPlayer && (minion.isDestroyed()
 					|| minion.getPositionY() > this.height))
 				iterator.remove();
-		}
-	}
-
-	private void updatePlayerBursts() {
-		for (PlayerSlot player : this.players) {
-			if (player.isAlive() && !player.getShip().isDestroyed()) {
-				int burstFired = player.getShip().updateBurst(this.bullets);
-				this.bulletsShot += burstFired;
-				publishShotFired(burstFired);
-			}
 		}
 	}
 
@@ -1481,7 +1467,7 @@ public class GameScreen extends Screen {
         Boss boss = getBossOnScreen();
         if (boss != null && !boss.isDefeated()
                 && !recyclable.contains(bullet) && checkCollision(bullet, boss)) {
-            damageBoss(getBossDamagePerBullet());
+            damageBoss(BOSS_DAMAGE_PER_SHOT);
             recyclable.add(bullet);
         }
 
@@ -1780,21 +1766,6 @@ public class GameScreen extends Screen {
 			return ASTEROID_FIELD_INTERVAL;
 		return FALLING_OBSTACLE_INTERVAL;
 	}
-	/**
-	 * Returns the damage one player bullet deals to the boss. A RAPID shot
-	 * fires its bullets one after another on the same line, so they share
-	 * the damage of one shot. MULTI bullets spread apart and at most one of
-	 * them can reach the boss, so each keeps the full damage.
-	 *
-	 * @return Damage per bullet.
-	 */
-	private int getBossDamagePerBullet() {
-		// The current type, which can change during the game.
-		if (this.ship.getCurrentBulletType() == BulletType.RAPID)
-			return BOSS_DAMAGE_PER_SHOT / BulletType.RAPID.getShotCount();
-		return BOSS_DAMAGE_PER_SHOT;
-	}
-
 	/**
 	 * Returns the boss to update and draw. A defeated boss stays on screen
 	 * until its explosion has been shown.

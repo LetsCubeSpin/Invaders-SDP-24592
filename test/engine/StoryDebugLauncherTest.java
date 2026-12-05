@@ -73,8 +73,6 @@ class StoryDebugLauncherTest {
         if (stage >= 4) assertEquals(route, p.getRoute());
         assertEquals(stage == 3 ? route.getStageThreeBoss() : stage == 7 ? route.getFinalBoss() : null,
                 p.bossForStage(stage));
-        assertEquals(stage <= 3 ? entity.BulletType.NORMAL : route.getWeapon(),
-                p.weaponForStage(stage, entity.BulletType.NORMAL));
         assertEquals(stage >= 4 && route.givesGrenades(), p.givesGrenadesOnStage(stage));
         assertTrue(StoryStageData.get(stage, p).getWaveCount() > 0);
     }
@@ -245,7 +243,7 @@ class StoryDebugLauncherTest {
 
     @Test
     void debugAndNormalStoryStartWithSameEquipment(@TempDir Path dir) throws Exception {
-        child(dir, "loadout");
+        child(dir, "grenades");
     }
 
     private static void child(Path dir, String scenario) throws Exception {
@@ -290,9 +288,9 @@ class StoryDebugLauncherTest {
             }
             return;
         }
-        if (args[0].equals("loadout")) {
+        if (args[0].equals("grenades")) {
             StoryDebugLauncher.requireDebugSession();
-            checkLoadoutParity();
+            checkGrenadeParity();
             return;
         }
         if (args[0].equals("bossC")) {
@@ -358,7 +356,7 @@ class StoryDebugLauncherTest {
         AudioManager.stopBGM();
     }
 
-    private static void checkLoadoutParity() throws Exception {
+    private static void checkGrenadeParity() throws Exception {
         AudioManager.setMuted(true);
         int comparisons = 0;
         for (StoryRoute route : StoryRoute.values()) {
@@ -377,14 +375,12 @@ class StoryDebugLauncherTest {
                     normal.initialize();
                     Ship actual = (Ship) field(debug, "ship");
                     Ship expected = (Ship) field(normal, "ship");
-                    assertEquals(expected.getCurrentBulletType(), actual.getCurrentBulletType(), choice.toString());
                     assertEquals(expected.getGrenadeCount(), actual.getGrenadeCount(), choice.toString());
                     comparisons++;
             }
         }
         assertEquals(28, comparisons);
-        // Parity is distinct from satisfying weaponForStage/givesGrenadesOnStage; those integrations remain pending.
-        System.out.println("PASS: " + comparisons + " Debug/normal Story starting-equipment comparisons.");
+        System.out.println("PASS: " + comparisons + " Debug/normal Story grenade comparisons.");
         AudioManager.stopBGM();
     }
 

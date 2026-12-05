@@ -311,17 +311,6 @@ public class InfiniteGameScreen extends Screen {
 	void updatePlayerControls() {
 		for (PlayerSlot player : this.players) {
 			this.playerShipControls.updatePlayer(player);
-			Ship playerShip = player.getShip();
-			if (!player.isAlive() || playerShip.isDestroyed())
-				continue;
-
-			// Each ship owns its burst timer; its follow-up bullets still join
-			// the shared bullet set and team-wide shot counter.
-			int burstFired = playerShip.updateBurst(this.bullets);
-			this.bulletsShot += burstFired;
-			publishShotFired(burstFired);
-			if (burstFired > 0)
-				AudioManager.playSFX("audio/sfx/player_shoot.wav");
 		}
 	}
 

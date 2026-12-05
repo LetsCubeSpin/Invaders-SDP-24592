@@ -234,15 +234,12 @@ public final class PlayerStatusSlowDebuffTest {
 	private static void checkShootingStatsAreUntouched() {
 		Ship ship = newShip(1);
 		ship.setShootingInterval(432);
-		ship.setBulletType(BulletType.MULTI);
 		FakeClockStatus status = new FakeClockStatus(3, 5);
 		status.applySlow(ship);
 		status.advance(PlayerStatus.getSlowDuration());
 		status.update();
 		check(ship.getShootingInterval() == 432,
 				"Slow never changes the current firing interval");
-		check(ship.getCurrentBulletType() == BulletType.MULTI,
-				"Slow never changes the current bullet type");
 	}
 
 	private static void checkCurrentSpeedOverrideAndBaseRestore() {
@@ -261,7 +258,6 @@ public final class PlayerStatusSlowDebuffTest {
 
 		Ship ship = new Ship(100, 100, ShipType.STANDARD);
 		ship.setShootingInterval(333);
-		ship.setBulletType(BulletType.MULTI);
 		FakeClockStatus status = new FakeClockStatus(3, 3);
 		status.applySlow(ship);
 		ship.setSpeed(4);
@@ -290,7 +286,5 @@ public final class PlayerStatusSlowDebuffTest {
 				"Slow expiry restores the latest base speed");
 		check(ship.getShootingInterval() == ship.getBaseShootingInterval(),
 				"Slow expiry leaves the interval selected by explicit base restore");
-		check(ship.getCurrentBulletType() == BulletType.MULTI,
-				"Base restore and slow expiry preserve the bullet type");
 	}
 }

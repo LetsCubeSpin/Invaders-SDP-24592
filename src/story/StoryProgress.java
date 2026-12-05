@@ -1,11 +1,10 @@
 package story;
 
 import entity.Boss;
-import entity.BulletType;
 
 /**
  * Remembers the answers given during one story run and tells, for each
- * stage, which boss appears and which weapon is used.
+ * stage which boss appears.
  *
  * Stages are 1-based, from 1 to {@link #TOTAL_STAGES}.
  */
@@ -142,26 +141,6 @@ public final class StoryProgress {
      */
     public static boolean isEnhancedBoss(final int stage, final int boss) {
         return stage == FINAL_BOSS_STAGE && (boss == 0 || boss == 1);
-    }
-
-    /**
-     * Returns the weapon of a stage. Stages before the second question use
-     * the ship's own weapon. Later stages use the weapon of the route.
-     *
-     * @param stage
-     *            Stage number, 1 to 7.
-     * @param shipWeapon
-     *            Weapon of the ship the player picked.
-     * @return Weapon to use on the stage.
-     */
-    public BulletType weaponForStage(final int stage,
-            final BulletType shipWeapon) {
-        checkStage(stage);
-        if (shipWeapon == null)
-            throw new IllegalArgumentException("shipWeapon must not be null.");
-        if (stage <= MID_BOSS_STAGE)
-            return shipWeapon;
-        return getRoute().getWeapon();
     }
 
     /**

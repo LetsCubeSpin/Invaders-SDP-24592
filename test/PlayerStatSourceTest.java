@@ -7,7 +7,6 @@ import engine.Core;
 import engine.GameSettings;
 import engine.GameState;
 import entity.Bullet;
-import entity.BulletType;
 import entity.PlayerStatus;
 import entity.Ship;
 import entity.ShipType;
@@ -57,13 +56,6 @@ public final class PlayerStatSourceTest {
 		Field time = Cooldown.class.getDeclaredField("time");
 		time.setAccessible(true);
 		time.setLong(cooldown, timeValue);
-	}
-
-	private static void setNextShotTime(final Ship ship, final long timeValue)
-			throws Exception {
-		Field nextShotTime = Ship.class.getDeclaredField("nextShotTime");
-		nextShotTime.setAccessible(true);
-		nextShotTime.setLong(ship, timeValue);
 	}
 
 	private static void checkCooldownValidation() {
@@ -135,42 +127,6 @@ public final class PlayerStatSourceTest {
 				"Standard maximum lives reaches PlayerStatus");
 		check(status.getLives() == 3,
 				"Initial lives are clamped to the standard maximum");
-	}
-
-	private static void checkBulletPatterns() throws Exception {
-		Set<Bullet> multiBullets = new HashSet<Bullet>();
-		Ship multiShotShip = new Ship(100, 100);
-		multiShotShip.setBulletType(BulletType.MULTI);
-		check(multiShotShip.getCurrentBulletType() == BulletType.MULTI,
-				"Multi-shot ammunition is selected");
-		int multiCount = multiShotShip.shoot(multiBullets);
-		check(multiCount == 3 && multiBullets.size() == 3,
-				"Multi-shot returns and creates three bullets");
-
-		Set<Bullet> rapidBullets = new HashSet<Bullet>();
-		Ship rapidShotShip = new Ship(100, 100);
-		rapidShotShip.setBulletType(BulletType.RAPID);
-		check(rapidShotShip.getCurrentBulletType() == BulletType.RAPID,
-				"Rapid ammunition is selected");
-		int rapidCount = rapidShotShip.shoot(rapidBullets);
-		check(rapidCount == 1 && rapidBullets.size() == rapidCount,
-				"Rapid ammunition fires its first bullet immediately");
-		for (int i = 1; i < BulletType.RAPID.getShotCount(); i++) {
-			int countBefore = rapidBullets.size();
-			setNextShotTime(rapidShotShip, 0);
-			int reported = rapidShotShip.updateBurst(rapidBullets);
-			int actuallyAdded = rapidBullets.size() - countBefore;
-			check(reported == actuallyAdded && actuallyAdded > 0,
-					"Each rapid burst step reports its actual added bullets");
-			rapidCount += reported;
-		}
-		check(rapidCount == rapidBullets.size()
-				&& rapidBullets.size() == BulletType.RAPID.getShotCount(),
-				"Rapid burst returns the total number of bullets added");
-		setNextShotTime(rapidShotShip, 0);
-		check(rapidShotShip.updateBurst(rapidBullets) == 0
-				&& rapidBullets.size() == BulletType.RAPID.getShotCount(),
-				"Rapid burst stops after all configured bullets are fired");
 	}
 
 	private static void checkPlayerLifeManagement() {
@@ -254,7 +210,6 @@ public final class PlayerStatSourceTest {
 		checkCooldownValidation();
 		checkCooldownDurationChanges();
 		checkStandardShipStatsAndLives();
-		checkBulletPatterns();
 		checkPlayerLifeManagement();
 
 		System.out.println("Player stat source checks passed.");

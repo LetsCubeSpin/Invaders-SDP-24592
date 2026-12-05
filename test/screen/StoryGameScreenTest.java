@@ -19,7 +19,6 @@ import entity.BonusEnemyManager;
 import entity.Boss;
 import entity.Bullet;
 import entity.BulletPool;
-import entity.BulletType;
 import entity.EnemyShip;
 import entity.EnemyShipFormation;
 import entity.GrenadeFragment;
@@ -406,28 +405,6 @@ class StoryGameScreenTest {
         Boss stronger = boss(screenAfterHit(7, StoryRoute.HUMAN_VICTORY, 30));
         assertEquals(stronger.getMaxHealth() - 20,
                 stronger.getCurrentHealth());
-    }
-
-    @Test
-    void standardShipUsesTheNormalWeaponOnEveryStage() throws Exception {
-        for (int stage = 1; stage <= StoryProgress.TOTAL_STAGES; stage++) {
-            Ship ship = (Ship) read(story(stage, StoryRoute.TRUCE,
-                    ShipType.STANDARD, UnaryOperator.identity()), "ship");
-            assertEquals(BulletType.NORMAL, ship.getCurrentBulletType(),
-                    "Standard ship, stage " + stage);
-        }
-    }
-
-    @Test
-    void campaignKeepsTheShipWeapon() throws Exception {
-        GameScreen screen = new GameScreen(new GameState(1, 0, 3, 0, 0),
-                new GameSettings(1, 1, 60, 2000), false, 448, 520, 60,
-                ShipType.STANDARD, null);
-        audio.AudioManager.setMuted(true);
-        screen.initialize();
-        Ship ship = (Ship) read(screen, "ship");
-        assertEquals(ShipType.STANDARD.getBulletType(),
-                ship.getCurrentBulletType());
     }
 
     @Test

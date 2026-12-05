@@ -55,8 +55,4 @@ public enum ShipType {
         return this.shieldCapable;
     }
 
-    public BulletType getBulletType() {
-        return BulletType.NORMAL;
-    }
-
 }

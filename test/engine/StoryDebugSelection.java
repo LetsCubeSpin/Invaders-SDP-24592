@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import entity.BulletType;
 import story.StoryProgress;
 import story.StoryRoute;
 import story.StoryStage;
@@ -115,13 +114,12 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
     String describe() {
         StoryProgress progress = progress();
         StoryStage data = StoryStageData.get(stage, progress);
-        BulletType weapon = progress.weaponForStage(stage, BulletType.NORMAL);
         return "Route " + route + "   |   Stage " + stage + "   |   " + difficulty
                 + "\nInvincible: " + (modifiers.invincible() ? "ON" : "OFF") + "   Starting lives: " + modifiers.startingLives()
                 + "\nEnemy HP: " + modifiers.enemyHpMultiplier() + "x   Enemy speed: " + modifiers.enemySpeedMultiplier() + "x"
                 + "\nWaves: " + data.getWaveCount() + "   Boss: "
                 + (StoryProgress.isBossStage(stage) ? progress.bossForStage(stage) : "none")
-                + "\nStory loadout: " + weapon + "   Starting grenades: "
+                + "\nStory grenade reward: "
                 + (progress.givesGrenadesOnStage(stage) ? "granted" : "none")
                 + "\nCurrent starting equipment: NORMAL bullets and zero grenades.";
     }
