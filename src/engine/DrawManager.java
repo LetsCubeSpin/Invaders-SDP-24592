@@ -401,7 +401,9 @@ public final class DrawManager {
         boolean[][] image = spriteMap.get(entity.getSpriteType());
 
         if (entity instanceof Boss && !((Boss) entity).isDefeated()) {
-            drawPixels(BossSprites.forType(((Boss) entity).getType()), positionX, positionY);
+            PixelArtRenderer.drawColoredSprite(backBufferGraphics,
+                    BossSprites.forType(((Boss) entity).getType()), positionX,
+                    positionY, PixelArtRenderer.GAME_PIXEL_SCALE);
             return;
         }
 
@@ -412,43 +414,23 @@ public final class DrawManager {
 
         if (entity instanceof Bullet
                 && entity.getSpriteType() == SpriteType.Bullet) {
-            drawPixels(ShipSprites.playerBullet(), positionX, positionY);
+            PixelArtRenderer.drawColoredSprite(backBufferGraphics,
+                    ShipSprites.playerBullet(), positionX, positionY,
+                    PixelArtRenderer.GAME_PIXEL_SCALE);
             return;
         }
 
         if (entity instanceof Bullet
                 && entity.getSpriteType() == SpriteType.EnemyBullet) {
-            drawPixels(ShipSprites.enemyBullet(), positionX, positionY);
+            PixelArtRenderer.drawColoredSprite(backBufferGraphics,
+                    ShipSprites.enemyBullet(), positionX, positionY,
+                    PixelArtRenderer.GAME_PIXEL_SCALE);
             return;
         }
 
         backBufferGraphics.setColor(entity.getColor());
-        for (int i = 0; i < image.length; i++)
-            for (int j = 0; j < image[i].length; j++)
-                if (image[i][j])
-                    backBufferGraphics.drawRect(positionX + i * 2, positionY
-                            + j * 2, 1, 1);
-    }
-
-    /**
-     * Draws multi-colored sprite pixels at the gameplay sprite scale.
-     *
-     * @param pixels
-     *                  Pixel colors indexed [x][y]; null where empty.
-     * @param positionX
-     *                  Coordinates for the left side of the image.
-     * @param positionY
-     *                  Coordinates for the upper side of the image.
-     */
-    private void drawPixels(final Color[][] pixels, final int positionX,
-            final int positionY) {
-        for (int i = 0; i < pixels.length; i++)
-            for (int j = 0; j < pixels[i].length; j++)
-                if (pixels[i][j] != null) {
-                    backBufferGraphics.setColor(pixels[i][j]);
-                    backBufferGraphics.drawRect(positionX + i * 2,
-                            positionY + j * 2, 1, 1);
-                }
+        PixelArtRenderer.drawMask(backBufferGraphics, image, positionX,
+                positionY, PixelArtRenderer.GAME_PIXEL_SCALE);
     }
 
     /**
@@ -663,22 +645,8 @@ public final class DrawManager {
     private void drawIconPixels(final Icon icon, final int positionX,
             final int positionY, final int scale, final Color override,
             final boolean dimmed) {
-        Color previous = backBufferGraphics.getColor();
-        for (int i = 0; i < icon.getWidth(); i++)
-            for (int j = 0; j < icon.getHeight(); j++) {
-                Color color = icon.getColor(i, j);
-                if (color == null)
-                    continue;
-                if (override != null)
-                    color = override;
-                if (dimmed)
-                    color = new Color(color.getRed() / 2,
-                            color.getGreen() / 2, color.getBlue() / 2);
-                backBufferGraphics.setColor(color);
-                backBufferGraphics.fillRect(positionX + i * scale,
-                        positionY + j * scale, scale, scale);
-            }
-        backBufferGraphics.setColor(previous);
+        PixelArtRenderer.drawIcon(backBufferGraphics, icon, positionX,
+                positionY, scale, override, dimmed);
     }
 
     /**
@@ -738,15 +706,8 @@ public final class DrawManager {
      */
     private void drawColorGrid(final Color[][] pixels, final int positionX,
             final int positionY, final int scale) {
-        Color previous = backBufferGraphics.getColor();
-        for (int i = 0; i < pixels.length; i++)
-            for (int j = 0; j < pixels[i].length; j++)
-                if (pixels[i][j] != null) {
-                    backBufferGraphics.setColor(pixels[i][j]);
-                    backBufferGraphics.fillRect(positionX + i * scale,
-                            positionY + j * scale, scale, scale);
-                }
-        backBufferGraphics.setColor(previous);
+        PixelArtRenderer.drawColorGrid(backBufferGraphics, pixels, positionX,
+                positionY, scale);
     }
 
     /**
@@ -1887,13 +1848,8 @@ public final class DrawManager {
      */
     private void drawSprite(final boolean[][] image, final int x,
             final int y) {
-        for (int i = 0; i < image.length; i++) {
-            for (int j = 0; j < image[i].length; j++) {
-                if (image[i][j]) {
-                    backBufferGraphics.drawRect(x + i * 2, y + j * 2, 1, 1);
-                }
-            }
-        }
+        PixelArtRenderer.drawMask(backBufferGraphics, image, x, y,
+                PixelArtRenderer.GAME_PIXEL_SCALE);
     }
 
     /**

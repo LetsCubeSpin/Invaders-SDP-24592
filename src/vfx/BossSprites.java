@@ -69,24 +69,7 @@ public final class BossSprites {
     private static Color[][] parse(final BossType type, final String... rows) {
         Color base = type.getColor();
         Color shade = base.darker();
-        Color[][] pixels = new Color[rows[0].length()][rows.length];
-        for (int y = 0; y < rows.length; y++) {
-            for (int x = 0; x < rows[y].length(); x++) {
-                switch (rows[y].charAt(x)) {
-                case 'B':
-                    pixels[x][y] = base;
-                    break;
-                case 'S':
-                    pixels[x][y] = shade;
-                    break;
-                case 'H':
-                    pixels[x][y] = Color.WHITE;
-                    break;
-                default:
-                    break;
-                }
-            }
-        }
-        return pixels;
+        return PixelArt.colors("BSH",
+                new Color[] { base, shade, Color.WHITE }, rows);
     }
 }

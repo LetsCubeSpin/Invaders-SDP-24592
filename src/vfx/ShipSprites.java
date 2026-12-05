@@ -70,22 +70,11 @@ public final class ShipSprites {
 	}
 
 	private static boolean[][] parse(final String... rows) {
-		boolean[][] sprite = new boolean[rows[0].length()][rows.length];
-		for (int y = 0; y < rows.length; y++)
-			for (int x = 0; x < rows[y].length(); x++)
-				sprite[x][y] = rows[y].charAt(x) == '#';
-		return sprite;
+		return PixelArt.mask('#', rows);
 	}
 
 	private static Color[][] parseColors(final String legend,
 			final Color[] colors, final String... rows) {
-		Color[][] sprite = new Color[rows[0].length()][rows.length];
-		for (int y = 0; y < rows.length; y++)
-			for (int x = 0; x < rows[y].length(); x++) {
-				int key = legend.indexOf(rows[y].charAt(x));
-				if (key >= 0)
-					sprite[x][y] = colors[key];
-			}
-		return sprite;
+		return PixelArt.colors(legend, colors, rows);
 	}
 }
