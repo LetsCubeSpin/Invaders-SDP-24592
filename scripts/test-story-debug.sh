@@ -87,7 +87,7 @@ cmp "$logs/expected" "$logs/selection" || die 'selection argument boundaries cha
 run_case 'explicit modifier arguments' 0 --route truce --stage 7 --difficulty easy \
     --enemy-speed-multiplier 0.5 --starting-lives 15 --invincible ON --enemy-hp-multiplier 2.0
 printf '%s\n' TRUCE 7 EASY --invincible ON --starting-lives 15 --enemy-hp-multiplier 2.0 --enemy-speed-multiplier 0.5 > "$logs/expected"
-tail -n +8 "$logs/java.args" > "$logs/selection"
+tail -n +9 "$logs/java.args" > "$logs/selection"
 cmp "$logs/expected" "$logs/selection" || die 'wrong modifier values or argument boundaries'
 grep -Fx 'src:test' "$logs/compiler.args" >/dev/null || die 'wrong Unix source path'
 grep -Fx 'test/engine/StoryDebugController.java' "$logs/compiler.args" >/dev/null || die 'wrong shared entry point'
