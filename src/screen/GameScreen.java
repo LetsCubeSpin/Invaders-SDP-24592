@@ -206,6 +206,7 @@ public class GameScreen extends Screen {
     /** Number of players selected for this run. */
     private final int playerCount;
 	private List<PlayerSlot> players;
+	private final PlayerControls playerControls = new PlayerControls();
 	private int sharedLives;
 	private int maxSharedLives;
     /** Bonus enemy ship that appears sometimes. */
@@ -939,64 +940,11 @@ public class GameScreen extends Screen {
 	}
 
 	private void updatePlayerInput() {
-		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()) {
-			boolean moveRight = inputManager.isKeyDown(
-					ControlsConfig.getKey(ControlsConfig.RIGHT));
-			boolean moveLeft = inputManager.isKeyDown(
-					ControlsConfig.getKey(ControlsConfig.LEFT));
+		this.playerControls.update();
+	}
 
-			boolean isRightBorder = this.ship.getPositionX()
-					+ this.ship.getWidth() + this.ship.getSpeed()
-					> this.width - 1;
-			boolean isLeftBorder = this.ship.getPositionX()
-					- this.ship.getSpeed() < 1;
-
-			if (moveRight && !isRightBorder) {
-				this.ship.moveRight();
-				clampShipPosition();
-			}
-			if (moveLeft && !isLeftBorder) {
-				this.ship.moveLeft();
-				clampShipPosition();
-			}
-
-			if (inputManager.isKeyDown(
-					ControlsConfig.getKey(ControlsConfig.FIRE))) {
-				int fired = this.ship.shoot(this.bullets);
-				this.bulletsShot += fired;
-				publishShotFired(fired);
-				if (fired > 0)
-					AudioManager.playSFX("audio/sfx/player_shoot.wav");
-			}
-
-			if (DEBUG_KEYS) {
-				boolean shieldKeyDown = inputManager
-						.isKeyDown(KeyEvent.VK_F2);
-				if (shieldKeyDown && !this.shieldDebugKeyWasDown) {
-					if (this.playerStatus.activateShield())
-						this.logger.info("Debug shield granted.");
-					else
-						this.logger.info("Debug shield refused (ship not "
-								+ "shield-capable).");
-				}
-				this.shieldDebugKeyWasDown = shieldKeyDown;
-			}
-		}
-
-		// Track the key while down so it cannot trigger on a shared-life respawn.
-		PlayerSlot primaryPlayer = this.players.get(0);
-		boolean grenadeKeyDown = inputManager.isKeyDown(
-				primaryPlayer.getKey(ControlsConfig.GRENADE));
-		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()
-				&& grenadeKeyDown && !primaryPlayer.isGrenadeKeyPressed()
-				&& !isGrenadeKeyBoundElsewhere(primaryPlayer)
-				&& this.ship.launchGrenade(this.grenades,
-						GRENADE_DETONATION_Y)) {
-			AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
-			publishItemUsed(UsedItemType.CLUSTER_GRENADE);
-		}
-		primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
-		updateSecondaryPlayerControls();
+	private void updateSecondaryPlayerControls() {
+		this.playerControls.updateSecondaryPlayers();
 	}
 
 	private void updateEnemySystems() {
@@ -1129,60 +1077,6 @@ public class GameScreen extends Screen {
                             ControlsConfig.getKey(ControlsConfig.RIGHT)));
             if (!waiting)
                 this.isRunning = false;
-        }
-    }
-
-    /**
-     * Reads Player 2's separate bindings without changing the existing Player 1
-     * input path. Both ships add shots and grenades to the same team world.
-     */
-    private void updateSecondaryPlayerControls() {
-        for (int index = 1; index < this.players.size(); index++) {
-            PlayerSlot player = this.players.get(index);
-            Ship playerShip = player.getShip();
-            boolean grenadeKeyDown = inputManager.isKeyDown(
-                    player.getKey(ControlsConfig.GRENADE));
-            if (!player.isAlive() || playerShip.isDestroyed()) {
-                // Remember keys held while this ship is down, so respawning
-                // does not turn a held key into a new press.
-                player.setGrenadeKeyPressed(grenadeKeyDown);
-                continue;
-            }
-
-            boolean moveLeft = inputManager.isKeyDown(
-                    player.getKey(ControlsConfig.LEFT));
-            boolean moveRight = inputManager.isKeyDown(
-                    player.getKey(ControlsConfig.RIGHT));
-            boolean isLeftBorder = playerShip.getPositionX()
-                    - playerShip.getSpeed() < 1;
-            boolean isRightBorder = playerShip.getPositionX()
-                    + playerShip.getWidth() + playerShip.getSpeed()
-                    > this.width - 1;
-
-            if (moveLeft && !isLeftBorder)
-                playerShip.moveLeft();
-            if (moveRight && !isRightBorder)
-                playerShip.moveRight();
-
-            // P2 fires into the shared bullet set, but the bullet counter and
-            // fire sound still follow the existing team-wide behavior.
-            if (inputManager.isKeyDown(player.getKey(ControlsConfig.FIRE))) {
-                int fired = playerShip.shoot(this.bullets);
-                this.bulletsShot += fired;
-                publishShotFired(fired);
-                if (fired > 0)
-                    AudioManager.playSFX("audio/sfx/player_shoot.wav");
-            }
-
-            boolean grenadeKeyIsUsable = !isGrenadeKeyBoundElsewhere(player);
-            if (grenadeKeyDown && grenadeKeyIsUsable
-                    && !player.isGrenadeKeyPressed()
-                    && playerShip.launchGrenade(this.grenades,
-                            GRENADE_DETONATION_Y)) {
-                AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
-                publishItemUsed(UsedItemType.CLUSTER_GRENADE);
-            }
-            player.setGrenadeKeyPressed(grenadeKeyDown);
         }
     }
 
@@ -2262,22 +2156,6 @@ public class GameScreen extends Screen {
     }
 
     /**
-     * Prevents one physical key from both moving/firing a player and launching
-     * a grenade. The check spans both players because the keyboard is shared.
-     */
-    private boolean isGrenadeKeyBoundElsewhere(
-            final PlayerSlot grenadePlayer) {
-        int grenadeKey = grenadePlayer.getKey(ControlsConfig.GRENADE);
-        for (PlayerSlot player : this.players) {
-            if (player.getKey(ControlsConfig.LEFT) == grenadeKey
-                    || player.getKey(ControlsConfig.RIGHT) == grenadeKey
-                    || player.getKey(ControlsConfig.FIRE) == grenadeKey)
-                return true;
-        }
-        return false;
-    }
-
-    /**
      * Each destroyed enemy ship has a chance to drop a Cluster Grenade item.
      *
      * @param enemyShip
@@ -2403,6 +2281,150 @@ public class GameScreen extends Screen {
 
         if (enemyDestroyed) {
             AudioManager.playSFX("audio/sfx/enemy_explosion.wav");
+        }
+    }
+
+    /**
+     * Keeps player input rules together while acting on the screen's shared
+     * world state.
+     */
+    private final class PlayerControls {
+        private void update() {
+            updatePrimaryPlayer();
+            GameScreen.this.updateSecondaryPlayerControls();
+        }
+
+        private void updatePrimaryPlayer() {
+            if (GameScreen.this.playerStatus.isAlive()
+                    && !GameScreen.this.ship.isDestroyed()) {
+                boolean moveRight = inputManager.isKeyDown(
+                        ControlsConfig.getKey(ControlsConfig.RIGHT));
+                boolean moveLeft = inputManager.isKeyDown(
+                        ControlsConfig.getKey(ControlsConfig.LEFT));
+
+                boolean isRightBorder = GameScreen.this.ship.getPositionX()
+                        + GameScreen.this.ship.getWidth()
+                        + GameScreen.this.ship.getSpeed()
+                        > GameScreen.this.width - 1;
+                boolean isLeftBorder = GameScreen.this.ship.getPositionX()
+                        - GameScreen.this.ship.getSpeed() < 1;
+
+                if (moveRight && !isRightBorder) {
+                    GameScreen.this.ship.moveRight();
+                    GameScreen.this.clampShipPosition();
+                }
+                if (moveLeft && !isLeftBorder) {
+                    GameScreen.this.ship.moveLeft();
+                    GameScreen.this.clampShipPosition();
+                }
+
+                if (inputManager.isKeyDown(
+                        ControlsConfig.getKey(ControlsConfig.FIRE))) {
+                    int fired = GameScreen.this.ship.shoot(
+                            GameScreen.this.bullets);
+                    GameScreen.this.bulletsShot += fired;
+                    GameScreen.this.publishShotFired(fired);
+                    if (fired > 0)
+                        AudioManager.playSFX(
+                                "audio/sfx/player_shoot.wav");
+                }
+
+                if (DEBUG_KEYS) {
+                    boolean shieldKeyDown = inputManager
+                            .isKeyDown(KeyEvent.VK_F2);
+                    if (shieldKeyDown
+                            && !GameScreen.this.shieldDebugKeyWasDown) {
+                        if (GameScreen.this.playerStatus.activateShield())
+                            GameScreen.this.logger.info(
+                                    "Debug shield granted.");
+                        else
+                            GameScreen.this.logger.info(
+                                    "Debug shield refused (ship not "
+                                            + "shield-capable).");
+                    }
+                    GameScreen.this.shieldDebugKeyWasDown = shieldKeyDown;
+                }
+            }
+
+            PlayerSlot primaryPlayer = GameScreen.this.players.get(0);
+            boolean grenadeKeyDown = inputManager.isKeyDown(
+                    primaryPlayer.getKey(ControlsConfig.GRENADE));
+            if (GameScreen.this.playerStatus.isAlive()
+                    && !GameScreen.this.ship.isDestroyed()
+                    && grenadeKeyDown
+                    && !primaryPlayer.isGrenadeKeyPressed()
+                    && !isGrenadeKeyBoundElsewhere(primaryPlayer)
+                    && GameScreen.this.ship.launchGrenade(
+                            GameScreen.this.grenades, GRENADE_DETONATION_Y)) {
+                AudioManager.playSFX(
+                        "audio/sfx/item_grenade_launch.wav");
+                GameScreen.this.publishItemUsed(
+                        UsedItemType.CLUSTER_GRENADE);
+            }
+            primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
+        }
+
+        private void updateSecondaryPlayers() {
+            for (int index = 1; index < GameScreen.this.players.size();
+                    index++) {
+                PlayerSlot player = GameScreen.this.players.get(index);
+                Ship playerShip = player.getShip();
+                boolean grenadeKeyDown = inputManager.isKeyDown(
+                        player.getKey(ControlsConfig.GRENADE));
+                if (!player.isAlive() || playerShip.isDestroyed()) {
+                    player.setGrenadeKeyPressed(grenadeKeyDown);
+                    continue;
+                }
+
+                boolean moveLeft = inputManager.isKeyDown(
+                        player.getKey(ControlsConfig.LEFT));
+                boolean moveRight = inputManager.isKeyDown(
+                        player.getKey(ControlsConfig.RIGHT));
+                boolean isLeftBorder = playerShip.getPositionX()
+                        - playerShip.getSpeed() < 1;
+                boolean isRightBorder = playerShip.getPositionX()
+                        + playerShip.getWidth() + playerShip.getSpeed()
+                        > GameScreen.this.width - 1;
+
+                if (moveLeft && !isLeftBorder)
+                    playerShip.moveLeft();
+                if (moveRight && !isRightBorder)
+                    playerShip.moveRight();
+
+                if (inputManager.isKeyDown(
+                        player.getKey(ControlsConfig.FIRE))) {
+                    int fired = playerShip.shoot(GameScreen.this.bullets);
+                    GameScreen.this.bulletsShot += fired;
+                    GameScreen.this.publishShotFired(fired);
+                    if (fired > 0)
+                        AudioManager.playSFX(
+                                "audio/sfx/player_shoot.wav");
+                }
+
+                if (grenadeKeyDown
+                        && !isGrenadeKeyBoundElsewhere(player)
+                        && !player.isGrenadeKeyPressed()
+                        && playerShip.launchGrenade(GameScreen.this.grenades,
+                                GRENADE_DETONATION_Y)) {
+                    AudioManager.playSFX(
+                            "audio/sfx/item_grenade_launch.wav");
+                    GameScreen.this.publishItemUsed(
+                            UsedItemType.CLUSTER_GRENADE);
+                }
+                player.setGrenadeKeyPressed(grenadeKeyDown);
+            }
+        }
+
+        private boolean isGrenadeKeyBoundElsewhere(
+                final PlayerSlot grenadePlayer) {
+            int grenadeKey = grenadePlayer.getKey(ControlsConfig.GRENADE);
+            for (PlayerSlot player : GameScreen.this.players) {
+                if (player.getKey(ControlsConfig.LEFT) == grenadeKey
+                        || player.getKey(ControlsConfig.RIGHT) == grenadeKey
+                        || player.getKey(ControlsConfig.FIRE) == grenadeKey)
+                    return true;
+            }
+            return false;
         }
     }
 }
