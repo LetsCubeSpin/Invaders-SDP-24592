@@ -112,7 +112,7 @@ public class TitleScreen extends MenuScreen {
         drawManager.drawTitle(this);
         drawManager.drawMenu(this, this.returnCode);
 
-        drawManager.completeDrawing(this);
+        drawManager.completeDrawing();
     }
 
     private void nextMenuItem() {

@@ -8,7 +8,7 @@ public enum RunOrder {
      * Highest score first. Equal scores put the earlier run first, then
      * sort by run ID.
      */
-    SCORE("Score") {
+    SCORE {
         @Override
         int compare(final RunRecord first, final RunRecord second) {
             int order = Integer.compare(second.getScore(), first.getScore());
@@ -23,7 +23,7 @@ public enum RunOrder {
      * Latest completed run first. Runs completed at the same time sort by
      * run ID.
      */
-    NEWEST("Newest") {
+    NEWEST {
         @Override
         int compare(final RunRecord first, final RunRecord second) {
             int order = Long.compare(second.getCompletionTimeMillis(),
@@ -31,18 +31,6 @@ public enum RunOrder {
             return order != 0 ? order : first.getRunId().compareTo(second.getRunId());
         }
     };
-
-    /** Name shown to the player. */
-    private final String displayName;
-
-    RunOrder(final String displayName) {
-        this.displayName = displayName;
-    }
-
-    /** @return the name shown to the player. */
-    public String getDisplayName() {
-        return this.displayName;
-    }
 
     /** @return the order J switches to, wrapping around. */
     public RunOrder next() {

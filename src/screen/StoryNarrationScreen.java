@@ -38,7 +38,7 @@ public class StoryNarrationScreen extends MenuScreen {
         drawManager.initDrawing(this);
         drawManager.drawStoryNarration(this, this.typewriter.getText(),
                 this.typewriter.visibleLength(now), done, now);
-        drawManager.completeDrawing(this);
+        drawManager.completeDrawing();
 
         if (!this.inputDelay.checkFinished())
             return;

@@ -23,7 +23,6 @@ import java.util.logging.Logger;
  *
  * publisher.subscribe(WaveClearedEvent.class, listener);
  * publisher.publish(new WaveClearedEvent(remainingHealth));
- * publisher.unsubscribe(WaveClearedEvent.class, listener);
  * }</pre>
  *
  * <p>The publisher only delivers gameplay facts. Achievement conditions
@@ -69,30 +68,6 @@ public final class GameplayEventPublisher {
         }
 
         eventListeners.add(listener);
-    }
-
-    /**
-     * Removes a previously registered listener.
-     *
-     * 이전에 등록된 리스너를 제거합니다.
-     */
-    public <T extends GameplayEvent> void unsubscribe(
-            final Class<T> eventType,
-            final GameplayEventListener<T> listener) {
-
-        if (eventType == null || listener == null)
-            return;
-
-        Set<GameplayEventListener<? extends GameplayEvent>>
-                eventListeners = this.listeners.get(eventType);
-
-        if (eventListeners == null)
-            return;
-
-        eventListeners.remove(listener);
-
-        if (eventListeners.isEmpty())
-            this.listeners.remove(eventType);
     }
 
     /**

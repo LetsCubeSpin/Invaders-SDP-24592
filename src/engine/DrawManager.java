@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
-import screen.PlayerRecordsScreen;
 import screen.Screen;
 import screen.ShipCustomization;
 import screen.ShipColorScreen;
@@ -50,7 +49,6 @@ import vfx.Icon;
 import vfx.RankBadge;
 import vfx.ShipSprites;
 import vfx.BossSprites;
-import screen.GameModeScreen;
 import screen.MenuScreen;
 
 /**
@@ -489,7 +487,7 @@ public final class DrawManager {
         if (boss.isDefeated())
             return;
         if (boss.isShieldActive())
-            drawShield(screen, boss);
+            drawShield(boss);
         if (attacks != null && (attacks.isLaserCharging() || attacks.isLaserFiring())) {
             boolean firing = attacks.isLaserFiring();
             int width = firing ? attacks.getActiveBeamWidth() : OrbitalAnnihilator.BEAM_WIDTH;
@@ -536,29 +534,15 @@ public final class DrawManager {
     }
 
     /**
-     * Draws remaining lives as heart icons on screen.
-     *
-     * @param screen
-     *               Screen to draw on.
-     * @param lives
-     *               Current lives.
-     */
-    public void drawLives(final Screen screen, final int lives) {
-        drawLives(screen, lives, lives);
-    }
-
-    /**
      * Draws remaining lives as heart icons and lost lives as broken hearts.
      *
-     * @param screen
-     *                 Screen to draw on.
      * @param lives
      *                 Current lives.
      * @param maxLives
      *                 Lives the player started with.
      */
-    public void drawLives(final Screen screen, final int lives,
-            final int maxLives) {
+    public void drawLives(final int lives,
+						  final int maxLives) {
         for (int i = 0; i < Math.max(lives, maxLives); i++)
             drawIcon(i < lives ? Icon.LIFE : Icon.LIFE_LOST,
                     20 + 22 * i, 12, 2);
@@ -630,21 +614,6 @@ public final class DrawManager {
             final boolean dimmed) {
         PixelArtRenderer.drawIcon(backBufferGraphics, icon, positionX,
                 positionY, scale, override, dimmed);
-    }
-
-    /**
-     * Draws the pause overlay: a pause icon with a "Paused" label.
-     *
-     * @param screen
-     *               Screen to draw on.
-     */
-    public void drawPaused(final Screen screen) {
-        int scale = 4;
-        drawIcon(Icon.PAUSE, screen.getWidth() / 2 - Icon.PAUSE.getWidth()
-                * scale / 2, screen.getHeight() / 2 - 50, scale);
-        backBufferGraphics.setColor(GameColors.TEXT);
-        drawCenteredBigString(screen, LanguageManager.get("screen.paused"),
-                screen.getHeight() / 2 + 20);
     }
 
     /**
@@ -729,37 +698,6 @@ public final class DrawManager {
         backBufferGraphics.drawLine(0, positionY, screen.getWidth(), positionY);
         backBufferGraphics.drawLine(0, positionY + 1, screen.getWidth(),
                 positionY + 1);
-    }
-
-    /**
-     * Draws the Orbital Annihilator: a growing energy charge on the ship's
-     * nose while charging, then a full vertical beam going up from the ship.
-     */
-    public void drawOrbitalAnnihilator(final Ship ship, final int beamWidth,
-            final int topY, final boolean firing, final float chargeProgress) {
-        int centerX = ship.getPositionX() + ship.getWidth() / 2;
-        int startY = ship.getPositionY();
-        int beamX = centerX - beamWidth / 2;
-
-        if (firing) {
-            backBufferGraphics.setColor(new Color(255, 0, 0, 120));
-            backBufferGraphics.fillRect(beamX - 4, topY, beamWidth + 8, startY - topY);
-
-            backBufferGraphics.setColor(Color.RED);
-            backBufferGraphics.fillRect(beamX, topY, beamWidth, startY - topY);
-
-            backBufferGraphics.setColor(Color.WHITE);
-            backBufferGraphics.fillRect(centerX - beamWidth / 4, topY, beamWidth / 2, startY - topY);
-        } else {
-            backBufferGraphics.setColor(new Color(255, 0, 0, 90));
-            backBufferGraphics.fillRect(centerX - 1, topY, 2, startY - topY);
-
-            int radius = 2 + (int) (chargeProgress * beamWidth / 2);
-            boolean flicker = ((int) (chargeProgress * 20)) % 2 == 0;
-
-            backBufferGraphics.setColor(flicker ? Color.WHITE : Color.RED);
-            backBufferGraphics.fillOval(centerX - radius, startY - radius, radius * 2, radius * 2);
-        }
     }
 
     /**
@@ -1915,12 +1853,11 @@ public final class DrawManager {
      * Draws each player's grenades and active buffs as icons from the left
      * of the status strip; with two players, a bar separates them.
      *
-     * @param screen Screen to draw on.
      * @param players Items of each player, Player 1 first.
      * @return the x where the strip is free again, for the achievement
      *         notice; the left edge when nothing is drawn.
      */
-    public int drawItemStrip(final Screen screen, final List<ItemStatus> players) {
+    public int drawItemStrip(final List<ItemStatus> players) {
         boolean any = false;
         for (ItemStatus player : players)
             any |= !player.isEmpty();
@@ -1961,10 +1898,9 @@ public final class DrawManager {
     /**
      * Dessine un bouclier protecteur autour du vaisseau.
      *
-     * @param screen Écran de jeu cible.
      * @param ship   Vaisseau à entourer.
      */
-    public void drawShield(final Screen screen, final Entity ship) {
+    public void drawShield(final Entity ship) {
         backBufferGraphics.setColor(new Color(0, 200, 255, 120)); // Cyan semi-transparent
 
         int padding = 4;
@@ -2068,7 +2004,7 @@ public final class DrawManager {
         // drawGrid(screen);
     }
 
-    public void completeDrawing(final Screen screen) {
+    public void completeDrawing() {
         try {
             if (graphics != null)
                 showBackBuffer();
@@ -2400,19 +2336,6 @@ public final class DrawManager {
         return this.recordsRenderer.getAchievementsPerPage(screen);
     }
 
-    public void drawAchievementList(final Screen screen, final RecordsService service,
-            final int firstShown) {
-        drawAchievementList(screen, service, AchievementTrack.ONE_PLAYER,
-                firstShown);
-    }
-
-    public void drawAchievementList(final Screen screen,
-            final RecordsService service, final AchievementTrack track,
-            final int firstShown) {
-        this.recordsRenderer.drawAchievementList(screen, service, track,
-                firstShown);
-    }
-
     private String getAchievementTitle(final Achievement achievement,
             final int tier) {
         String key = "achievement." + achievement.getId() + ".name";
@@ -2608,13 +2531,6 @@ public final class DrawManager {
         return labels;
     }
 
-    /** Draws a tab of the records page with every list at its start. */
-    public void drawRecordsPage(final Screen screen,
-            final RecordsService service, final int tab) {
-        drawRecordsPage(screen, service, tab, RunOrder.SCORE, RunFilter.ALL,
-                0, 0, 0);
-    }
-
     /**
      * Draws one tab of the records page below a bar naming every tab.
      *
@@ -2708,11 +2624,6 @@ public final class DrawManager {
 
     private int getRecordsPageTop(final Screen screen) {
         return screen.getHeight() / 6 + fontRegularMetrics.getHeight() * 2;
-    }
-
-    private String getAchievementTrackName(final AchievementTrack track) {
-        return LanguageManager.get("records.playerFilter."
-                + track.name().toLowerCase(Locale.ROOT));
     }
 
     /**

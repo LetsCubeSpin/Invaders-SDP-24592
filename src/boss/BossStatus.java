@@ -46,10 +46,6 @@ public final class BossStatus {
         return this.defeated;
     }
 
-    public Boss.BossType getBossType() {
-        return this.bossType;
-    }
-
     public BattleState getBattleState() {
         return this.battleState;
     }

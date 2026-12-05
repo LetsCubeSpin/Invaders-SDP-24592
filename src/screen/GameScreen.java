@@ -1188,7 +1188,7 @@ public class GameScreen extends Screen {
 			drawManager.drawEntity(playerShip, playerShip.getPositionX(),
 					playerShip.getPositionY());
 			if (playerShip.isShieldActive() && !playerShip.isDestroyed())
-				drawManager.drawShield(this, playerShip);
+				drawManager.drawShield(playerShip);
 		}
 
 		EnemyShip bonusShip = this.bonusEnemyManager.getShip();
@@ -1234,7 +1234,7 @@ public class GameScreen extends Screen {
             if (this.maxSharedLives > this.shipType.getMaxLives())
                 drawManager.drawLifeCount(getLivesRemaining(), this.maxSharedLives);
             else
-                drawManager.drawLives(this, getLivesRemaining(), this.maxSharedLives);
+                drawManager.drawLives(getLivesRemaining(), this.maxSharedLives);
             drawManager.drawLevel(this, this.level, CampaignStageData.getTotalStages());
         }
 
@@ -1248,7 +1248,7 @@ public class GameScreen extends Screen {
 			items.add(new ItemStatus(playerShip.getGrenadeCount(),
 					this.itemManager.getBuffManager(playerShip).getActiveBuffIcons(), now));
 		}
-		this.statusStripFreeFrom = drawManager.drawItemStrip(this, items);
+		this.statusStripFreeFrom = drawManager.drawItemStrip(items);
 
         drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 
@@ -1276,7 +1276,7 @@ public class GameScreen extends Screen {
         if (this.timeAttack == null && this.recordsService != null)
             drawManager.drawAchievementToast(this,
                     AchievementToast.of(this.recordsService), this.statusStripFreeFrom);
-        drawManager.completeDrawing(this);
+        drawManager.completeDrawing();
     }
 
     /**

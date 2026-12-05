@@ -34,7 +34,7 @@ public final class TimeAttackResultScreen extends MenuScreen {
         super.update();
         drawManager.initDrawing(this);
         drawManager.drawTimeAttackResult(this, clearedStages, STAGE_COUNT, score);
-        drawManager.completeDrawing(this);
+        drawManager.completeDrawing();
         if (menuReady()) {
             if (backPressed || clicked == BACK) {
                 AudioManager.playSFX("audio/sfx/menu_back.wav");

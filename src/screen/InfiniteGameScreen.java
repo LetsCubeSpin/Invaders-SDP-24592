@@ -29,7 +29,6 @@ import java.util.IdentityHashMap;
 import java.util.UUID;
 
 import engine.Cooldown;
-import engine.ControlsConfig;
 import engine.Core;
 import engine.DrawManager.SpriteType;
 import engine.GameState;
@@ -464,7 +463,7 @@ public class InfiniteGameScreen extends Screen {
 		drawManager.drawCenteredRegularString(this, LanguageManager.get("hud.wave") + this.wave, 25);
 		if (this.bossManager != null)
 			drawManager.drawBossHealthBar(this, this.bossManager.getHudInfo());
-		drawManager.drawLives(this, this.lives, this.maxLives);
+		drawManager.drawLives(this.lives, this.maxLives);
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 
 		// Infinite Mode has no items, so the whole status strip is free.
@@ -484,7 +483,7 @@ public class InfiniteGameScreen extends Screen {
 			drawManager.drawHorizontalLine(this,
 					this.height / 2 + this.height / 12);
 		}
-		drawManager.completeDrawing(this);
+		drawManager.completeDrawing();
 	}
 
 	private void playCountdownSound(final int countdown) {

@@ -45,10 +45,6 @@ public final class BossHudInfo {
         return this.currentPhase;
     }
 
-    public Boss.State getBossState() {
-        return this.bossState;
-    }
-
     /** @return True if the HUD should show the boss health bar. */
     public boolean isVisible() {
         return this.bossState != Boss.State.DEFEATED;
