@@ -24,8 +24,17 @@ public class Ship extends Entity {
     /** Baseline time between shots, before any buff changes it. */
     private int baseShootingInterval;
 
-    /** Upward speed of the player's bullets. */
-    private static final int PLAYER_BULLET_SPEED = -6;
+    /** Bullet type the ship is currently firing. */
+    private BulletType currentBulletType = BulletType.NORMAL;
+
+    /** Bullets still owed by an in-flight RAPID burst. */
+    private int remainingShots = 0;
+
+    /** Time the next bullet of a burst may be fired. */
+    private long nextShotTime = 0;
+
+    /** Speed of the bullets shot by the ship, from the bullet type. */
+    private int bulletSpeed = BulletType.NORMAL.getSpeed();
 
     /** Movement of the ship for each unit of time, from the ship type. */
     private int speed;
@@ -116,6 +125,8 @@ public class Ship extends Entity {
         this.speed = this.baseSpeed;
         this.baseShootingInterval = shipType.getShootingInterval();
         this.shootingInterval = this.baseShootingInterval;
+        this.currentBulletType = shipType.getBulletType();
+        this.bulletSpeed = this.currentBulletType.getSpeed();
         this.spriteType = SpriteType.Ship;
         this.destructionCooldown = Core.getCooldown(STUN_DURATION);
         this.invulnerabilityCooldown =
@@ -197,8 +208,73 @@ public class Ship extends Entity {
         int x = this.positionX + this.width / 2;
         int y = this.positionY;
 
-        return bullets.add(BulletPool.getBullet(x, y,
-                PLAYER_BULLET_SPEED, Bullet.Owner.PLAYER)) ? 1 : 0;
+        // A MULTI shot spreads sideways and owes no follow-up bullets.
+        if (this.currentBulletType == BulletType.MULTI) {
+            int count = 0;
+            if (bullets.add(BulletPool.getBullet(x, y, this.bulletSpeed, -2,
+                    Bullet.Owner.PLAYER)))
+                count++;
+            if (bullets.add(BulletPool.getBullet(x, y, this.bulletSpeed, 0,
+                    Bullet.Owner.PLAYER)))
+                count++;
+            if (bullets.add(BulletPool.getBullet(x, y, this.bulletSpeed, 2,
+                    Bullet.Owner.PLAYER)))
+                count++;
+            return count;
+        }
+
+        int added = addPlayerBullet(bullets, x, y);
+
+        this.remainingShots = this.currentBulletType.getShotCount() - 1;
+        this.nextShotTime = currentTime
+                + this.currentBulletType.getShotDelay();
+
+        return added;
+    }
+
+    /**
+     * Adds one straight player bullet.
+     *
+     * @param bullets
+     *            Bullets on screen, to add the new bullets.
+     * @param x
+     *            Center of the shot on the X axis.
+     * @param y
+     *            Starting position of the shot on the Y axis.
+     * @return Number of bullets added.
+     */
+    private int addPlayerBullet(final Set<Bullet> bullets, final int x,
+            final int y) {
+        return bullets.add(BulletPool.getBullet(x, y, this.bulletSpeed,
+                Bullet.Owner.PLAYER)) ? 1 : 0;
+    }
+
+    /**
+     * Fires the bullets still owed by a RAPID burst, one per shot delay.
+     *
+     * @param bullets
+     *                List of bullets on screen, to add the new bullet.
+     * @return Number of bullets added to the screen.
+     */
+    public final int updateBurst(final Set<Bullet> bullets) {
+        if (this.remainingShots <= 0 || this.isDestroyed()) {
+            return 0;
+        }
+
+        long currentTime = System.currentTimeMillis();
+
+        if (currentTime < this.nextShotTime) {
+            return 0;
+        }
+
+        int added = addPlayerBullet(bullets,
+                this.positionX + this.width / 2, this.positionY);
+
+        this.remainingShots--;
+        this.nextShotTime = currentTime
+                + this.currentBulletType.getShotDelay();
+
+        return added;
     }
 
     /**
@@ -302,6 +378,31 @@ public class Ship extends Entity {
      */
     public final ShipType getShipType() {
         return this.shipType;
+    }
+
+    /**
+     * Changes the bullet type and cancels any burst still in flight.
+     *
+     * @param bulletType
+     *                   New bullet type.
+     */
+    public final void setBulletType(final BulletType bulletType) {
+        if (bulletType == null)
+            throw new IllegalArgumentException("Bullet type cannot be null.");
+        this.currentBulletType = bulletType;
+        this.bulletSpeed = bulletType.getSpeed();
+        this.remainingShots = 0;
+        this.nextShotTime = 0;
+    }
+
+    /**
+     * Returns the bullet type the ship is firing now. It can differ from the
+     * ship type's default after setBulletType().
+     *
+     * @return Current bullet type.
+     */
+    public final BulletType getCurrentBulletType() {
+        return this.currentBulletType;
     }
 
     /** @return Time between shots in milliseconds. */
@@ -409,6 +510,16 @@ public class Ship extends Entity {
         if (active && !this.shipType.isShieldCapable())
             return;
         this.isShieldActive = active;
+    }
+
+    /**
+     * Drops the bullets a burst still owes. Used when the ship stops being
+     * allowed to shoot part-way through one, so the remaining shots are
+     * lost rather than fired once shooting is allowed again.
+     */
+    public final void cancelBurst() {
+        this.remainingShots = 0;
+        this.nextShotTime = 0;
     }
 
     public final double getMovementSpeed() {

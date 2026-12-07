@@ -116,6 +116,7 @@ def smokeTestClasses = [
     'entity.BossDefeatTest',
     'entity.BossPhaseTest',
     'entity.BulletOwnershipTest',
+    'entity.BurstCancellationTest',
     'entity.EnemyShootingCooldownTest',
     'entity.FormationMovementSpeedTest',
     'entity.FormationSmoothnessTest',

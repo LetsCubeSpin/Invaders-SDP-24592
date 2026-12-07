@@ -33,7 +33,7 @@ public final class PlayerStatusSlowDebuffTest {
 
 	public static void main(final String[] args) {
 		checkShipMovementRates();
-		checkSlowDirectionChanges();
+		checkTankDirectionChanges();
 		checkDurationAndRefresh();
 		checkShieldImmunityAndCleansing();
 		checkDeadPlayerAndBaseSpeedChange();
@@ -82,14 +82,14 @@ public final class PlayerStatusSlowDebuffTest {
 		checkMovementRate(ShipType.STANDARD, 2, 1);
 		checkMovementRate(ShipType.STANDARD, 4, 2);
 
-		Ship slowedShip = newShip(1);
+		Ship tank = newShip(1);
 		FakeClockStatus status = new FakeClockStatus(3, 5);
-		check(status.applySlow(slowedShip)
+		check(status.applySlow(tank)
 				== PlayerStatus.SlowApplicationResult.STARTED,
 				"Speed-1 ship slow starts");
 		for (int i = 0; i < 20; i++)
-			slowedShip.moveRight();
-		check(slowedShip.getPositionX() == 110,
+			tank.moveRight();
+		check(tank.getPositionX() == 110,
 				"A speed-1 ship moves an average of half a pixel per input");
 	}
 
@@ -120,19 +120,19 @@ public final class PlayerStatusSlowDebuffTest {
 				type + " keeps its vertical position while slowed");
 	}
 
-	private static void checkSlowDirectionChanges() {
-		Ship slowedShip = newShip(1);
+	private static void checkTankDirectionChanges() {
+		Ship tank = newShip(1);
 		FakeClockStatus status = new FakeClockStatus(3, 5);
-		status.applySlow(slowedShip);
-		slowedShip.moveRight();
-		slowedShip.moveLeft();
-		check(slowedShip.getPositionX() == 100,
+		status.applySlow(tank);
+		tank.moveRight();
+		tank.moveLeft();
+		check(tank.getPositionX() == 100,
 				"Changing direction does not transfer fractional movement");
-		slowedShip.moveRight();
-		check(slowedShip.getPositionX() == 101,
+		tank.moveRight();
+		check(tank.getPositionX() == 101,
 				"Rightward fraction is retained only for rightward input");
-		slowedShip.moveLeft();
-		check(slowedShip.getPositionX() == 100,
+		tank.moveLeft();
+		check(tank.getPositionX() == 100,
 				"Leftward movement cancels the matching rightward pixel");
 	}
 
@@ -220,26 +220,29 @@ public final class PlayerStatusSlowDebuffTest {
 		check(ship.getShootingInterval() == 333,
 				"Slow expiry does not restore or alter the firing interval");
 
-		Ship slowedShip = newShip(1);
-		FakeClockStatus slowedStatus = new FakeClockStatus(3, 5);
-		slowedStatus.applySlow(slowedShip);
-		slowedShip.moveRight();
-		slowedShip.setBaseSpeed(3);
-		slowedStatus.update();
-		slowedShip.moveRight();
-		check(slowedShip.getPositionX() == 101,
+		Ship tank = newShip(1);
+		FakeClockStatus tankStatus = new FakeClockStatus(3, 5);
+		tankStatus.applySlow(tank);
+		tank.moveRight();
+		tank.setBaseSpeed(3);
+		tankStatus.update();
+		tank.moveRight();
+		check(tank.getPositionX() == 101,
 				"A base-speed change clears stale fractional movement");
 	}
 
 	private static void checkShootingStatsAreUntouched() {
 		Ship ship = newShip(1);
 		ship.setShootingInterval(432);
+		ship.setBulletType(BulletType.MULTI);
 		FakeClockStatus status = new FakeClockStatus(3, 5);
 		status.applySlow(ship);
 		status.advance(PlayerStatus.getSlowDuration());
 		status.update();
 		check(ship.getShootingInterval() == 432,
 				"Slow never changes the current firing interval");
+		check(ship.getCurrentBulletType() == BulletType.MULTI,
+				"Slow never changes the current bullet type");
 	}
 
 	private static void checkCurrentSpeedOverrideAndBaseRestore() {
@@ -258,6 +261,7 @@ public final class PlayerStatusSlowDebuffTest {
 
 		Ship ship = new Ship(100, 100, ShipType.STANDARD);
 		ship.setShootingInterval(333);
+		ship.setBulletType(BulletType.MULTI);
 		FakeClockStatus status = new FakeClockStatus(3, 3);
 		status.applySlow(ship);
 		ship.setSpeed(4);
@@ -286,5 +290,7 @@ public final class PlayerStatusSlowDebuffTest {
 				"Slow expiry restores the latest base speed");
 		check(ship.getShootingInterval() == ship.getBaseShootingInterval(),
 				"Slow expiry leaves the interval selected by explicit base restore");
+		check(ship.getCurrentBulletType() == BulletType.MULTI,
+				"Base restore and slow expiry preserve the bullet type");
 	}
 }

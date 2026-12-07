@@ -25,7 +25,7 @@ class RingBurstAdaptiveDifficultyTest {
 
     @Test
     void bossARingUsesTheSameReductionAsNormalAttacks() {
-        SpecialAttack ring = BossAttackConfig.forType(Boss.BossType.ARGUS)
+        SpecialAttack ring = BossAttackConfig.forType(Boss.BossType.BOSS_A)
                 .getSpecialAttack();
         assertTrue(ring instanceof SpecialAttack.RingBurst);
         List<BossBullet> normal = fire(ring);

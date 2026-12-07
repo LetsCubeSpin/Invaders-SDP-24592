@@ -66,7 +66,7 @@ public final class PlayerRecordsScreen extends MenuScreen {
                 this.order, this.filter, this.playerFilter,
                 this.achievementTrack, this.selectedRun, this.firstRun,
                 this.firstAchievement);
-        this.drawManager.completeDrawing();
+        this.drawManager.completeDrawing(this);
         if (!menuReady()) return;
         int target = clicked != NONE ? clicked : hovered;
         if (target >= 0 && target < TAB_COUNT && target != tab) {

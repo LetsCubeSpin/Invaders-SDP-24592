@@ -28,7 +28,7 @@ class StoryDebugBossTest {
         BossManager manager = new BossManager();
         List<BossEvent.Type> events = new ArrayList<>();
         manager.getEventManager().addListener(event -> events.add(event.getType()));
-        Boss boss = manager.spawn(new BossSpawnRequest(Boss.BossType.NOX, 100, 78, 3, 0),
+        Boss boss = manager.spawn(new BossSpawnRequest(Boss.BossType.BOSS_B, 100, 78, 3, 0),
                 new StoryDebugModifiers(false, 3, 0.5, 1));
         assertEquals(400, manager.getHudInfo().getMaxHealth());
         assertEquals(400, manager.getHudInfo().getCurrentHealth());
@@ -46,7 +46,7 @@ class StoryDebugBossTest {
         assertFalse(manager.getAttackSystem().isActive());
         assertEquals(2, events.stream().filter(type -> type == BossEvent.Type.PHASE_CHANGED).count());
         assertEquals(1, events.stream().filter(type -> type == BossEvent.Type.DEFEATED).count());
-        assertEquals(800, Boss.BossType.NOX.getMaxHealth());
+        assertEquals(800, Boss.BossType.BOSS_B.getMaxHealth());
     }
 
     @ParameterizedTest
@@ -54,8 +54,8 @@ class StoryDebugBossTest {
     void movementScalesAtEveryPhaseAndFollowsOriginalBounces(double speed) {
         StoryDebugModifiers modifiers = new StoryDebugModifiers(false, 3, 1, speed);
         for (int phase = 1; phase <= 3; phase++) {
-            Boss boss = new Boss(100, 78, Boss.BossType.NOX, modifiers);
-            Boss reference = new Boss(100, 78, Boss.BossType.NOX);
+            Boss boss = new Boss(100, 78, Boss.BossType.BOSS_B, modifiers);
+            Boss reference = new Boss(100, 78, Boss.BossType.BOSS_B);
             int damage = new int[] {0, 300, 600}[phase - 1];
             boss.takeDamage(damage);
             reference.takeDamage(damage);
@@ -81,7 +81,7 @@ class StoryDebugBossTest {
 
     @Test
     void movementChangesNeitherAttackIntervalNorProjectileVelocity() throws Exception {
-        BossSpawnRequest request = new BossSpawnRequest(Boss.BossType.NOX, 100, 78, 3, 0);
+        BossSpawnRequest request = new BossSpawnRequest(Boss.BossType.BOSS_B, 100, 78, 3, 0);
         BossManager reference = new BossManager(new Random(4));
         reference.spawn(request);
         List<BossBullet> expected = firstVolley(reference);
@@ -121,7 +121,7 @@ class StoryDebugBossTest {
                     progress, settings -> settings, 448, 520, 60,
                     new StoryDebugModifiers(false, 3, 2, 0.25));
             // No current Story route selects C. Substitute only its type before normal spawning.
-            field(GameScreen.class, "storyBoss").set(screen, Boss.BossType.VESPERA);
+            field(GameScreen.class, "storyBoss").set(screen, Boss.BossType.BOSS_C);
             screen.initialize();
             BossManager manager = (BossManager) field(GameScreen.class, "bossManager").get(screen);
             Boss boss = manager.getBoss();

@@ -7,16 +7,17 @@ import java.util.Locale;
 import java.util.Set;
 
 import entity.BulletType;
+import entity.ShipType;
 import story.StoryProgress;
 import story.StoryRoute;
 import story.StoryStage;
 import story.StoryStageData;
 
 /** One developer-selected stage. Each attempt reconstructs its own story progress. */
-record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
+record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty, ShipType ship,
         StoryDebugModifiers modifiers) {
-    StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty) {
-        this(route, stage, difficulty, StoryDebugModifiers.defaults());
+    StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty, ShipType ship) {
+        this(route, stage, difficulty, ship, StoryDebugModifiers.defaults());
     }
 
     enum Difficulty {
@@ -30,8 +31,8 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
     }
 
     StoryDebugSelection {
-        if (route == null || difficulty == null || modifiers == null) {
-            throw new IllegalArgumentException("Route, difficulty and modifiers are required.");
+        if (route == null || difficulty == null || ship == null || modifiers == null) {
+            throw new IllegalArgumentException("Route, difficulty, ship and modifiers are required.");
         }
         if (stage < 1 || stage > StoryProgress.TOTAL_STAGES) {
             throw new IllegalArgumentException("Stage must be between 1 and " + StoryProgress.TOTAL_STAGES);
@@ -39,23 +40,16 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
     }
 
     static StoryDebugSelection parse(String[] fields) {
-        if (fields.length < 3) {
-            throw new IllegalArgumentException("Expected ROUTE STAGE DIFFICULTY followed by optional modifier pairs.");
+        if (fields.length < 4) {
+            throw new IllegalArgumentException("Expected ROUTE STAGE DIFFICULTY SHIP followed by optional modifier pairs.");
         }
         StoryRoute route = StoryRoute.valueOf(token(fields[0]));
         int stage = Integer.parseInt(token(fields[1]));
         if (!Difficulty.EASY.name().equals(token(fields[2]))) {
             throw new IllegalArgumentException("Unsupported difficulty '" + fields[2] + "'. Expected EASY.");
         }
-        int optionStart = 3;
-        if (fields.length > optionStart
-                && (fields[optionStart] == null
-                        || !fields[optionStart].startsWith("--"))) {
-            if (!"STANDARD".equals(token(fields[optionStart]))) {
-                throw new IllegalArgumentException(
-                        "Unsupported ship '" + fields[optionStart] + "'. Expected STANDARD.");
-            }
-            optionStart++;
+        if (!ShipType.STANDARD.name().equals(token(fields[3]))) {
+            throw new IllegalArgumentException("Unsupported ship '" + fields[3] + "'. Expected STANDARD.");
         }
         StoryDebugModifiers defaults = StoryDebugModifiers.defaults();
         boolean invincible = defaults.invincible();
@@ -63,7 +57,7 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
         double hp = defaults.enemyHpMultiplier();
         double speed = defaults.enemySpeedMultiplier();
         Set<String> seen = new HashSet<>();
-        for (int i = optionStart; i < fields.length; i += 2) {
+        for (int i = 4; i < fields.length; i += 2) {
             String option = fields[i];
             if (option == null || i + 1 >= fields.length) throw new IllegalArgumentException("Missing value for " + option);
             if (!seen.add(option)) throw new IllegalArgumentException("Duplicate option: " + option);
@@ -80,7 +74,7 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
                 default -> throw new IllegalArgumentException("Unknown option: " + option);
             }
         }
-        return new StoryDebugSelection(route, stage, Difficulty.EASY,
+        return new StoryDebugSelection(route, stage, Difficulty.EASY, ShipType.STANDARD,
                 new StoryDebugModifiers(invincible, lives, hp, speed));
     }
 
@@ -97,7 +91,7 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
     }
 
     List<String> arguments() {
-        return List.of(route.name(), Integer.toString(stage), difficulty.name(),
+        return List.of(route.name(), Integer.toString(stage), difficulty.name(), ship.name(),
                 "--invincible", modifiers.invincible() ? "ON" : "OFF",
                 "--starting-lives", Integer.toString(modifiers.startingLives()),
                 "--enemy-hp-multiplier", Double.toString(modifiers.enemyHpMultiplier()),
@@ -125,15 +119,14 @@ record StoryDebugSelection(StoryRoute route, int stage, Difficulty difficulty,
     String describe() {
         StoryProgress progress = progress();
         StoryStage data = StoryStageData.get(stage, progress);
-        return "Route " + route + "   |   Stage " + stage + "   |   " + difficulty
+        BulletType weapon = progress.weaponForStage(stage, ship.getBulletType());
+        return "Route " + route + "   |   Stage " + stage + "   |   " + difficulty + "   |   " + ship
                 + "\nInvincible: " + (modifiers.invincible() ? "ON" : "OFF") + "   Starting lives: " + modifiers.startingLives()
                 + "\nEnemy HP: " + modifiers.enemyHpMultiplier() + "x   Enemy speed: " + modifiers.enemySpeedMultiplier() + "x"
                 + "\nWaves: " + data.getWaveCount() + "   Boss: "
                 + (StoryProgress.isBossStage(stage) ? progress.bossForStage(stage) : "none")
-                + "\nStory grenade reward: "
+                + "\nStory loadout: " + weapon + "   Starting grenades: "
                 + (progress.givesGrenadesOnStage(stage) ? "granted" : "none")
-                + "\nStory planned weapon: "
-                + progress.weaponForStage(stage, BulletType.NORMAL)
                 + "\nCurrent starting equipment: NORMAL bullets and zero grenades.";
     }
 }

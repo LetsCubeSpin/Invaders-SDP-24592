@@ -157,6 +157,15 @@ public final class InputManager implements KeyListener, MouseListener, MouseMoti
 		return rightMousePressed;
 	}
 
+	/**
+	 * Returns true if a "go back" input is held: Esc or the right mouse button.
+	 *
+	 * @return Back input state.
+	 */
+	public boolean isBackDown() {
+		return keys[KeyEvent.VK_ESCAPE] || rightMousePressed;
+	}
+
 	@Override
 	public void mousePressed(MouseEvent e) {
 		if (e.getButton() == MouseEvent.BUTTON1) {

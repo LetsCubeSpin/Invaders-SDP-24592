@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import entity.Boss;
 import entity.BossBullet;
+import entity.item.OrbitalAnnihilator;
 import event.BossDefeatedEvent;
 import event.DefeatedEnemyType;
 
@@ -19,9 +20,9 @@ public class BossObeliskTest {
 
 	@Test
 	public void testObeliskStatsAndPhaseTransitions() {
-		Boss boss = new Boss(100, 78, Boss.BossType.OBELISK);
+		Boss boss = new Boss(100, 78, Boss.BossType.BOSS_D);
 
-		assertEquals(Boss.BossType.OBELISK, boss.getType());
+		assertEquals(Boss.BossType.BOSS_D, boss.getType());
 		assertEquals(1000, boss.getMaxHealth());
 		assertEquals(1, boss.getPhase());
 
@@ -36,7 +37,7 @@ public class BossObeliskTest {
 
 	@Test
 	public void testPhase2ShieldConfigAndDamageImmunity() {
-		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.OBELISK);
+		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.BOSS_D);
 
 		assertFalse(config.getPhase(1).isShieldEnabled());
 		assertTrue(config.getPhase(2).isShieldEnabled());
@@ -44,7 +45,7 @@ public class BossObeliskTest {
 		assertEquals(3500, config.getPhase(2).getShieldDurationMilliseconds());
 		assertFalse(config.getPhase(3).isShieldEnabled());
 
-		Boss boss = new Boss(100, 78, Boss.BossType.OBELISK);
+		Boss boss = new Boss(100, 78, Boss.BossType.BOSS_D);
 		boss.setShieldActive(true);
 		assertTrue(boss.isShieldActive());
 
@@ -60,7 +61,7 @@ public class BossObeliskTest {
 
 	@Test
 	public void testPhase3OrbitalLaserConfigAndWindup() {
-		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.OBELISK);
+		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.BOSS_D);
 
 		assertFalse(config.getPhase(1).isSpecialEnabled());
 		assertFalse(config.getPhase(2).isSpecialEnabled());
@@ -95,7 +96,7 @@ public class BossObeliskTest {
 	public void testBossManagerLifecycleAndDefeatEvent() {
 		BossManager manager = new BossManager(new Random(42));
 		Boss spawned = manager.spawn(
-				new BossSpawnRequest(Boss.BossType.OBELISK, 100, 78, 7, 0));
+				new BossSpawnRequest(Boss.BossType.BOSS_D, 100, 78, 7, 0));
 
 		assertNotNull(spawned);
 		manager.update(116, 400, new HashSet<BossBullet>());
@@ -125,7 +126,7 @@ public class BossObeliskTest {
 	public void testPhase2ShieldOnOffTimingCycle() {
 		java.util.concurrent.atomic.AtomicLong fakeTime =
 				new java.util.concurrent.atomic.AtomicLong(10_000L);
-		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.OBELISK);
+		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.BOSS_D);
 		BossAttackSystem system = new BossAttackSystem(
 				config, new Random(42), fakeTime::get);
 
@@ -158,7 +159,7 @@ public class BossObeliskTest {
 	public void testPhase3LaserChargeFireEndFlow() {
 		java.util.concurrent.atomic.AtomicLong fakeTime =
 				new java.util.concurrent.atomic.AtomicLong(10_000L);
-		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.OBELISK);
+		BossAttackConfig config = BossAttackConfig.forType(Boss.BossType.BOSS_D);
 		BossAttackSystem system = new BossAttackSystem(
 				config, new Random(42), fakeTime::get);
 
@@ -175,7 +176,7 @@ public class BossObeliskTest {
 		assertFalse(system.isLaserFiring());
 
 		// 2. 충전 시간(1500ms + 1ms) 경과 -> 발사(Beam) 전환
-		fakeTime.addAndGet(OrbitalAnnihilator.CHARGE_DURATION + 1L);
+		fakeTime.addAndGet(entity.item.OrbitalAnnihilator.CHARGE_DURATION + 1L);
 		BossAttackSystem.AttackResult fireResult =
 				system.update(116, 92, 116, 400);
 		assertNotNull(fireResult);
@@ -185,7 +186,7 @@ public class BossObeliskTest {
 		assertTrue(system.isLaserFiring());
 
 		// 3. 빔 지속 시간(2000ms + 1ms) 경과 -> 레이저 종료
-		fakeTime.addAndGet(OrbitalAnnihilator.BEAM_DURATION + 1L);
+		fakeTime.addAndGet(entity.item.OrbitalAnnihilator.BEAM_DURATION + 1L);
 		system.update(116, 92, 116, 400);
 		assertFalse(system.isLaserCharging());
 		assertFalse(system.isLaserFiring());

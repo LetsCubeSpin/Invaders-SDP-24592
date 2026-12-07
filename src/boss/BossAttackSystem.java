@@ -39,6 +39,12 @@ public final class BossAttackSystem {
         /** Enemies spawned */
         private final List<SummonRequest> summons;
 
+        AttackResult(final String attackType, final boolean special,
+                     final boolean windup, final List<BossBullet> bullets) {
+            this(attackType, special, windup, bullets,
+                    Collections.<SummonRequest>emptyList());
+        }
+
         /**
          * Constructor.
          *

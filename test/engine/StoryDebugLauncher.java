@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
 import audio.AudioManager;
+import entity.ShipType;
 import screen.GameScreen;
 import shop.PreviewPreferencesFactory;
 import story.PlaceholderStoryScenes;
@@ -77,7 +78,7 @@ public final class StoryDebugLauncher {
 
     static StoryDebugSelection defaultSelection() {
         return new StoryDebugSelection(new PlaceholderStoryScenes().getRoute(), 1,
-                StoryDebugSelection.Difficulty.EASY);
+                StoryDebugSelection.Difficulty.EASY, ShipType.STANDARD);
     }
 
     record Picker(JPanel panel, Supplier<StoryDebugSelection> selection) { }
@@ -100,6 +101,9 @@ public final class StoryDebugLauncher {
         stage.setSelectedItem(previous.stage());
         fields.add(new JLabel("Difficulty"));
         fields.add(new JLabel(StoryDebugSelection.Difficulty.EASY.name()));
+        fields.add(new JLabel("Ship"));
+        fields.add(new JLabel(ShipType.STANDARD.name()));
+
         StoryDebugModifiers previousModifiers = previous.modifiers();
         JComboBox<String> invincible = addField(fields, "Invincible", new String[]{"OFF", "ON"});
         invincible.setSelectedIndex(previousModifiers.invincible() ? 1 : 0);
@@ -112,7 +116,7 @@ public final class StoryDebugLauncher {
 
         Supplier<StoryDebugSelection> selection = () -> new StoryDebugSelection(
                 route.getItemAt(route.getSelectedIndex()), stage.getItemAt(stage.getSelectedIndex()),
-                StoryDebugSelection.Difficulty.EASY,
+                StoryDebugSelection.Difficulty.EASY, ShipType.STANDARD,
                 new StoryDebugModifiers(invincible.getSelectedIndex() == 1, lives.getItemAt(lives.getSelectedIndex()),
                         hp.getItemAt(hp.getSelectedIndex()), speed.getItemAt(speed.getSelectedIndex())));
         JTextArea preview = new JTextArea();

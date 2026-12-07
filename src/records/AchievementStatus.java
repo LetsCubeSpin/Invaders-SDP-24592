@@ -37,6 +37,8 @@ public final class AchievementStatus {
     public Achievement getAchievement() { return this.achievement; }
     /** @return tiers unlocked, from 0 to the tier count. */
     public int getUnlockedTiers() { return this.unlockedTiers; }
+    /** @return current value of the achievement's stat. */
+    public long getProgress() { return this.progress; }
     /** @return unlock time of the highest unlocked tier, or null if locked. */
     public Long getLastUnlockTime() { return this.lastUnlockTime; }
 

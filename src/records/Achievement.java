@@ -264,6 +264,11 @@ public final class Achievement {
     public boolean isHidden() { return this.hidden; }
     public int getTierCount() { return this.targets.length; }
 
+    /** @return the condition of the first tier. */
+    public String getCondition() {
+        return getCondition(1);
+    }
+
     /**
      * @param tier
      *            Tier, from 1.

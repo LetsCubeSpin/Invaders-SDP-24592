@@ -86,7 +86,7 @@ class ScoreScreenAchievementsTest {
             for (int y = 0; y < HEIGHT; y++)
                 if (image.getRGB(x, y) != before.getRGB(x, y))
                     changed[x][y] = image.getRGB(x, y);
-        draw.completeDrawing();
+        draw.completeDrawing(screen);
         return changed;
     }
 

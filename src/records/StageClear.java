@@ -61,9 +61,13 @@ public final class StageClear {
 
     public int getStage() { return this.stage; }
     public int getEnemiesDefeated() { return this.enemiesDefeated; }
+    public int getWaves() { return this.waves; }
     public int getShotsFired() { return this.shotsFired; }
     public int getHits() { return this.hits; }
     public int getTimesHit() { return this.timesHit; }
+    public int getBossesDefeated() { return this.bossesDefeated; }
+    public int getItemsUsed() { return this.itemsUsed; }
+    public long getActiveSeconds() { return this.activeSeconds; }
 
     /** @return the values achievements compare, for this stage. */
     StatTally toTally() {

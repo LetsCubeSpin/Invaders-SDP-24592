@@ -78,7 +78,7 @@ public class HighScoreScreen extends MenuScreen {
 		drawManager.drawHighScoreMenu(this);
 		drawManager.drawHighScores(this, this.highScores);
 
-		drawManager.completeDrawing();
+		drawManager.completeDrawing(this);
 	}
 
 

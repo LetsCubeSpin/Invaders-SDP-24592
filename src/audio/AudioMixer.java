@@ -180,6 +180,31 @@ public class AudioMixer implements Runnable {
     }
 
     /**
+     * Removes a bus from this mixer without clearing its playbacks.
+     *
+     * @param key the registration key to remove
+     * @throws IllegalArgumentException if the key is not registered
+     */
+    public synchronized void unregisterPlaybackGroup(String key) {
+        AudioBus group = audioBuses.remove(key);
+        if (group == null) throw new IllegalArgumentException("No playback group found for key : " + key);
+    }
+
+    /**
+     * Returns the bus registered under a key.
+     *
+     * @param key the registration key
+     * @return the registered audio bus
+     * @throws IllegalArgumentException if the key is not registered
+     */
+    public synchronized AudioBus getPlaybackGroup(String key) {
+        AudioBus group = audioBuses.get(key);
+        if (group == null) throw new IllegalArgumentException("No playback group found for key : " + key);
+
+        return group;
+    }
+
+    /**
      * Returns the worker's run flag, not whether its thread has fully terminated.
      *
      * @return true while the mixer is marked as running

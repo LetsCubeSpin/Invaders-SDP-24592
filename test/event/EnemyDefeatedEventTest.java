@@ -1,6 +1,5 @@
 package event;
 
-import entity.Boss;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -77,21 +76,5 @@ class EnemyDefeatedEventTest {
         assertSame(DefeatedEnemyType.UNKNOWN, DefeatedEnemyType.valueOf("UNKNOWN"));
         assertEquals(9, DefeatedEnemyType.values().length,
                 "a new classification needs an agreed reward mapping");
-    }
-
-    @Test
-    void everyBossStableIdMapsToItsDefeatClassification() {
-        for (Boss.BossType boss : Boss.BossType.values())
-            assertEquals(DefeatedEnemyType.valueOf(boss.getId()),
-                    DefeatedEnemyType.forBossId(boss.getId()),
-                    "classification for " + boss);
-
-        assertEquals(DefeatedEnemyType.UNKNOWN,
-                DefeatedEnemyType.forBossId("UNLISTED_BOSS"));
-        assertEquals(DefeatedEnemyType.UNKNOWN,
-                DefeatedEnemyType.forBossId(null));
-        for (String enemyId : new String[] {"A", "B", "C", "BONUS"})
-            assertEquals(DefeatedEnemyType.UNKNOWN,
-                    DefeatedEnemyType.forBossId(enemyId), enemyId);
     }
 }

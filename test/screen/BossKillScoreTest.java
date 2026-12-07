@@ -36,11 +36,11 @@ public final class BossKillScoreTest {
 		for (Boss.BossType type : Boss.BossType.values())
 			check(type.getPointValue() > 0,
 					type + " gives a score when defeated");
-		check(Boss.BossType.NOX.getPointValue()
-				> Boss.BossType.ARGUS.getPointValue(),
+		check(Boss.BossType.BOSS_B.getPointValue()
+				> Boss.BossType.BOSS_A.getPointValue(),
 				"The harder boss is worth more");
-        check(Boss.BossType.VESPERA.getPointValue()
-                > Boss.BossType.NOX.getPointValue(),
+        check(Boss.BossType.BOSS_C.getPointValue()
+                > Boss.BossType.BOSS_B.getPointValue(),
                 "The final boss is worth more");
 	}
 

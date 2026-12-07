@@ -170,7 +170,7 @@ public class ControlsSettingsScreen extends MenuScreen {
         drawManager.initDrawing(this);
         drawManager.drawControlsSettings(this, this.selectedOption,
                 this.waitingForKey);
-        drawManager.completeDrawing();
+        drawManager.completeDrawing(this);
     }
 
     private boolean isKeyAssignedToAnotherAction(final int keyCode) {

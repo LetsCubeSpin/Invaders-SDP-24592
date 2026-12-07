@@ -139,6 +139,15 @@ public class AudioBus {
     }
 
     /**
+     * Returns whether playback advancement is paused.
+     *
+     * @return true if the bus is paused
+     */
+    public synchronized boolean isPaused() {
+        return paused;
+    }
+
+    /**
      * Sets whether samples are suppressed without changing the configured volume.
      * Unpaused playbacks continue advancing while muted.
      *
@@ -146,6 +155,33 @@ public class AudioBus {
      */
     public synchronized void setMuted(boolean muted) {
         this.muted = muted;
+    }
+
+    /**
+     * Returns whether sample output is muted.
+     *
+     * @return true if the bus is muted
+     */
+    public synchronized boolean isMuted() {
+        return muted;
+    }
+
+    /**
+     * Sets the loop policy for current and future playbacks.
+     *
+     * @param looping true to restart playbacks at the end, false to let them finish
+     */
+    public synchronized void setLooping(boolean looping) {
+        this.looping = looping;
+    }
+
+    /**
+     * Returns whether playbacks restart at the end of their resources.
+     *
+     * @return true if looping is enabled
+     */
+    public synchronized boolean isLooping() {
+        return looping;
     }
 
     /** Holds a shared PCM resource and the byte position of one playback. */

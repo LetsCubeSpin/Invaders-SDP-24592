@@ -14,6 +14,19 @@ public final class StoryQuestion {
     private final String[] details;
 
     /**
+     * @param text
+     *            Text of the question.
+     * @param titles
+     *            Titles of choice 0 and choice 1.
+     * @param details
+     *            Descriptions of choice 0 and choice 1.
+     */
+    public StoryQuestion(final String text, final String[] titles,
+            final String[] details) {
+        this(null, text, titles, details);
+    }
+
+    /**
      * @param lead
      *            Notice shown before the text, or null for none.
      * @param text

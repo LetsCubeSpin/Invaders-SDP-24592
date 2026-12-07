@@ -31,6 +31,7 @@ import entity.BonusEnemyManager;
 import entity.Boss;
 import entity.BossBullet;
 import entity.BulletPool;
+import entity.BulletType;
 import vfx.ParticleSystem;
 import entity.EnemyShip;
 import entity.EnemyShipFormation;
@@ -205,9 +206,6 @@ public class GameScreen extends Screen {
     /** Number of players selected for this run. */
     private final int playerCount;
 	private List<PlayerSlot> players;
-    private PlayerShipControls playerShipControls;
-    private final PlayerAbilityControls playerAbilityControls =
-            new PlayerAbilityControls();
 	private int sharedLives;
 	private int maxSharedLives;
     /** Bonus enemy ship that appears sometimes. */
@@ -681,6 +679,8 @@ public class GameScreen extends Screen {
 			positionX += index == 0 ? -20 : 20;
 		Ship playerShip = new Ship(positionX, this.height - 30, this.shipType);
 		playerShip.setBaseColor(ShipCustomization.getColor(index));
+		if (this.storyStage != null)
+			playerShip.setBulletType(BulletType.NORMAL);
 		return playerShip;
 	}
 
@@ -798,9 +798,6 @@ public class GameScreen extends Screen {
 		this.bossBullets = new HashSet<BossBullet>();
         this.summonedEnemies = new ArrayList<EnemyShip>();
 		this.bossManager = new BossManager();
-		this.playerShipControls = new PlayerShipControls(this.inputManager,
-				this.players, this.bullets, this.width,
-				this::recordPlayerShots);
 		this.bossManager.connectGameplayEvents(this.recordsEvents, getActiveRunId());
 		// Logs boss events for debugging.
 		this.bossManager.getEventManager().addListener(
@@ -942,17 +939,64 @@ public class GameScreen extends Screen {
 	}
 
 	private void updatePlayerInput() {
-		int initialX = this.ship.getPositionX();
-		this.playerShipControls.updatePrimaryPlayer();
-		if (this.ship.getPositionX() != initialX)
-			this.clampShipPosition();
-		this.playerAbilityControls.updatePrimaryPlayer();
-		updateSecondaryPlayerControls();
-	}
+		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()) {
+			boolean moveRight = inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.RIGHT));
+			boolean moveLeft = inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.LEFT));
 
-	private void updateSecondaryPlayerControls() {
-		this.playerShipControls.updateSecondaryPlayers();
-		this.playerAbilityControls.updateSecondaryPlayers();
+			boolean isRightBorder = this.ship.getPositionX()
+					+ this.ship.getWidth() + this.ship.getSpeed()
+					> this.width - 1;
+			boolean isLeftBorder = this.ship.getPositionX()
+					- this.ship.getSpeed() < 1;
+
+			if (moveRight && !isRightBorder) {
+				this.ship.moveRight();
+				clampShipPosition();
+			}
+			if (moveLeft && !isLeftBorder) {
+				this.ship.moveLeft();
+				clampShipPosition();
+			}
+
+			if (inputManager.isKeyDown(
+					ControlsConfig.getKey(ControlsConfig.FIRE))) {
+				int fired = this.ship.shoot(this.bullets);
+				this.bulletsShot += fired;
+				publishShotFired(fired);
+				if (fired > 0)
+					AudioManager.playSFX("audio/sfx/player_shoot.wav");
+			}
+
+			if (DEBUG_KEYS) {
+				boolean shieldKeyDown = inputManager
+						.isKeyDown(KeyEvent.VK_F2);
+				if (shieldKeyDown && !this.shieldDebugKeyWasDown) {
+					if (this.playerStatus.activateShield())
+						this.logger.info("Debug shield granted.");
+					else
+						this.logger.info("Debug shield refused (ship not "
+								+ "shield-capable).");
+				}
+				this.shieldDebugKeyWasDown = shieldKeyDown;
+			}
+		}
+
+		// Track the key while down so it cannot trigger on a shared-life respawn.
+		PlayerSlot primaryPlayer = this.players.get(0);
+		boolean grenadeKeyDown = inputManager.isKeyDown(
+				primaryPlayer.getKey(ControlsConfig.GRENADE));
+		if (this.playerStatus.isAlive() && !this.ship.isDestroyed()
+				&& grenadeKeyDown && !primaryPlayer.isGrenadeKeyPressed()
+				&& !isGrenadeKeyBoundElsewhere(primaryPlayer)
+				&& this.ship.launchGrenade(this.grenades,
+						GRENADE_DETONATION_Y)) {
+			AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
+			publishItemUsed(UsedItemType.CLUSTER_GRENADE);
+		}
+		primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
+		updateSecondaryPlayerControls();
 	}
 
 	private void updateEnemySystems() {
@@ -960,6 +1004,7 @@ public class GameScreen extends Screen {
 
 		updateBossAndSummons();
 		updateSummonedEnemies();
+		updatePlayerBursts();
 		this.enemyShipFormation.update();
 		this.enemyShipFormation.shoot(this.bullets,
 				chooseRandomLivingTargetShip());
@@ -1029,6 +1074,16 @@ public class GameScreen extends Screen {
 		}
 	}
 
+	private void updatePlayerBursts() {
+		for (PlayerSlot player : this.players) {
+			if (player.isAlive() && !player.getShip().isDestroyed()) {
+				int burstFired = player.getShip().updateBurst(this.bullets);
+				this.bulletsShot += burstFired;
+				publishShotFired(burstFired);
+			}
+		}
+	}
+
 	private void updatePlayerAndWorld() {
 		for (PlayerSlot player : this.players) {
 			player.getShip().update();
@@ -1074,6 +1129,60 @@ public class GameScreen extends Screen {
                             ControlsConfig.getKey(ControlsConfig.RIGHT)));
             if (!waiting)
                 this.isRunning = false;
+        }
+    }
+
+    /**
+     * Reads Player 2's separate bindings without changing the existing Player 1
+     * input path. Both ships add shots and grenades to the same team world.
+     */
+    private void updateSecondaryPlayerControls() {
+        for (int index = 1; index < this.players.size(); index++) {
+            PlayerSlot player = this.players.get(index);
+            Ship playerShip = player.getShip();
+            boolean grenadeKeyDown = inputManager.isKeyDown(
+                    player.getKey(ControlsConfig.GRENADE));
+            if (!player.isAlive() || playerShip.isDestroyed()) {
+                // Remember keys held while this ship is down, so respawning
+                // does not turn a held key into a new press.
+                player.setGrenadeKeyPressed(grenadeKeyDown);
+                continue;
+            }
+
+            boolean moveLeft = inputManager.isKeyDown(
+                    player.getKey(ControlsConfig.LEFT));
+            boolean moveRight = inputManager.isKeyDown(
+                    player.getKey(ControlsConfig.RIGHT));
+            boolean isLeftBorder = playerShip.getPositionX()
+                    - playerShip.getSpeed() < 1;
+            boolean isRightBorder = playerShip.getPositionX()
+                    + playerShip.getWidth() + playerShip.getSpeed()
+                    > this.width - 1;
+
+            if (moveLeft && !isLeftBorder)
+                playerShip.moveLeft();
+            if (moveRight && !isRightBorder)
+                playerShip.moveRight();
+
+            // P2 fires into the shared bullet set, but the bullet counter and
+            // fire sound still follow the existing team-wide behavior.
+            if (inputManager.isKeyDown(player.getKey(ControlsConfig.FIRE))) {
+                int fired = playerShip.shoot(this.bullets);
+                this.bulletsShot += fired;
+                publishShotFired(fired);
+                if (fired > 0)
+                    AudioManager.playSFX("audio/sfx/player_shoot.wav");
+            }
+
+            boolean grenadeKeyIsUsable = !isGrenadeKeyBoundElsewhere(player);
+            if (grenadeKeyDown && grenadeKeyIsUsable
+                    && !player.isGrenadeKeyPressed()
+                    && playerShip.launchGrenade(this.grenades,
+                            GRENADE_DETONATION_Y)) {
+                AudioManager.playSFX("audio/sfx/item_grenade_launch.wav");
+                publishItemUsed(UsedItemType.CLUSTER_GRENADE);
+            }
+            player.setGrenadeKeyPressed(grenadeKeyDown);
         }
     }
 
@@ -1189,7 +1298,7 @@ public class GameScreen extends Screen {
 			drawManager.drawEntity(playerShip, playerShip.getPositionX(),
 					playerShip.getPositionY());
 			if (playerShip.isShieldActive() && !playerShip.isDestroyed())
-				drawManager.drawShield(playerShip);
+				drawManager.drawShield(this, playerShip);
 		}
 
 		EnemyShip bonusShip = this.bonusEnemyManager.getShip();
@@ -1235,7 +1344,7 @@ public class GameScreen extends Screen {
             if (this.maxSharedLives > this.shipType.getMaxLives())
                 drawManager.drawLifeCount(getLivesRemaining(), this.maxSharedLives);
             else
-                drawManager.drawLives(getLivesRemaining(), this.maxSharedLives);
+                drawManager.drawLives(this, getLivesRemaining(), this.maxSharedLives);
             drawManager.drawLevel(this, this.level, CampaignStageData.getTotalStages());
         }
 
@@ -1249,7 +1358,7 @@ public class GameScreen extends Screen {
 			items.add(new ItemStatus(playerShip.getGrenadeCount(),
 					this.itemManager.getBuffManager(playerShip).getActiveBuffIcons(), now));
 		}
-		this.statusStripFreeFrom = drawManager.drawItemStrip(items);
+		this.statusStripFreeFrom = drawManager.drawItemStrip(this, items);
 
         drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 
@@ -1277,7 +1386,7 @@ public class GameScreen extends Screen {
         if (this.timeAttack == null && this.recordsService != null)
             drawManager.drawAchievementToast(this,
                     AchievementToast.of(this.recordsService), this.statusStripFreeFrom);
-        drawManager.completeDrawing();
+        drawManager.completeDrawing(this);
     }
 
     /**
@@ -1468,7 +1577,7 @@ public class GameScreen extends Screen {
         Boss boss = getBossOnScreen();
         if (boss != null && !boss.isDefeated()
                 && !recyclable.contains(bullet) && checkCollision(bullet, boss)) {
-            damageBoss(BOSS_DAMAGE_PER_SHOT);
+            damageBoss(getBossDamagePerBullet());
             recyclable.add(bullet);
         }
 
@@ -1768,6 +1877,21 @@ public class GameScreen extends Screen {
 		return FALLING_OBSTACLE_INTERVAL;
 	}
 	/**
+	 * Returns the damage one player bullet deals to the boss. A RAPID shot
+	 * fires its bullets one after another on the same line, so they share
+	 * the damage of one shot. MULTI bullets spread apart and at most one of
+	 * them can reach the boss, so each keeps the full damage.
+	 *
+	 * @return Damage per bullet.
+	 */
+	private int getBossDamagePerBullet() {
+		// The current type, which can change during the game.
+		if (this.ship.getCurrentBulletType() == BulletType.RAPID)
+			return BOSS_DAMAGE_PER_SHOT / BulletType.RAPID.getShotCount();
+		return BOSS_DAMAGE_PER_SHOT;
+	}
+
+	/**
 	 * Returns the boss to update and draw. A defeated boss stays on screen
 	 * until its explosion has been shown.
 	 *
@@ -1806,12 +1930,18 @@ public class GameScreen extends Screen {
 	 * @return Boss to spawn on that stage.
 	 */
 
+    /**
+	static Boss.BossType bossTypeForLevel(final int level) {
+		return level <= firstBossLevel() ? Boss.BossType.BOSS_A
+				: Boss.BossType.BOSS_B;
+	}
+     */
     static Boss.BossType bossTypeForLevel(final int level) {
         if (level <= firstBossLevel())
-            return Boss.BossType.ARGUS;
+            return Boss.BossType.BOSS_A;
         if (level == 5)
-            return Boss.BossType.NOX;
-        return Boss.BossType.VESPERA;
+            return Boss.BossType.BOSS_B;
+        return Boss.BossType.BOSS_C;
     }
 
 	/**
@@ -1984,8 +2114,7 @@ public class GameScreen extends Screen {
 	private void recordBossDefeat(final Boss.BossType bossType) {
 		if (this.runSession == null)
 			return;
-		DefeatedEnemyType type = DefeatedEnemyType.forBossId(
-				bossType.getId());
+		DefeatedEnemyType type = classifyBoss(bossType);
 		this.recordsEvents.publish(new EnemyDefeatedEvent(
 				this.runSession.getRunId(), newDefeatId(type), type));
 	}
@@ -2006,6 +2135,28 @@ public class GameScreen extends Screen {
 		return type.name() + DEFEAT_ID_SEPARATOR + UUID.randomUUID();
 	}
 
+	/**
+	 * Classifies a defeated boss for its defeat event.
+	 *
+	 * @param bossType
+	 *            Kind of boss that was defeated.
+	 * @return Classification of the boss, UNKNOWN for an unlisted kind.
+	 */
+	static DefeatedEnemyType classifyBoss(final Boss.BossType bossType) {
+		switch (bossType) {
+		    case BOSS_A:
+			    return DefeatedEnemyType.BOSS_A;
+		    case BOSS_B:
+			    return DefeatedEnemyType.BOSS_B;
+            case BOSS_C:
+                return DefeatedEnemyType.BOSS_C;
+			case BOSS_D:
+				return DefeatedEnemyType.BOSS_D;
+		    default:
+			    return DefeatedEnemyType.UNKNOWN;
+		}
+	}
+
     /*
      * Each of the events below has a single place that accepts the action
      * (one volley, one hit past every protection, one launch or pickup), so
@@ -2021,11 +2172,6 @@ public class GameScreen extends Screen {
     private void publishShotFired(final int bulletCount) {
         this.eventRecorder.publishShotFired(bulletCount);
     }
-
-	private void recordPlayerShots(final int bulletCount) {
-		this.bulletsShot += bulletCount;
-		publishShotFired(bulletCount);
-	}
 
     /** Kind that groups the bullet hit IDs. */
     static final String BULLET_HIT_ID_KIND =
@@ -2113,6 +2259,22 @@ public class GameScreen extends Screen {
 		final int rightBoundary = Math.max(leftBoundary,
 				screenWidth - shipWidth - 1);
 		return Math.max(leftBoundary, Math.min(positionX, rightBoundary));
+    }
+
+    /**
+     * Prevents one physical key from both moving/firing a player and launching
+     * a grenade. The check spans both players because the keyboard is shared.
+     */
+    private boolean isGrenadeKeyBoundElsewhere(
+            final PlayerSlot grenadePlayer) {
+        int grenadeKey = grenadePlayer.getKey(ControlsConfig.GRENADE);
+        for (PlayerSlot player : this.players) {
+            if (player.getKey(ControlsConfig.LEFT) == grenadeKey
+                    || player.getKey(ControlsConfig.RIGHT) == grenadeKey
+                    || player.getKey(ControlsConfig.FIRE) == grenadeKey)
+                return true;
+        }
+        return false;
     }
 
     /**
@@ -2241,85 +2403,6 @@ public class GameScreen extends Screen {
 
         if (enemyDestroyed) {
             AudioManager.playSFX("audio/sfx/enemy_explosion.wav");
-        }
-    }
-
-    /** Owns player abilities that act on the screen's shared world state. */
-    private final class PlayerAbilityControls {
-        private void updatePrimaryPlayer() {
-            if (GameScreen.this.playerStatus.isAlive()
-                    && !GameScreen.this.ship.isDestroyed()) {
-                if (DEBUG_KEYS) {
-                    boolean shieldKeyDown = inputManager
-                            .isKeyDown(KeyEvent.VK_F2);
-                    if (shieldKeyDown
-                            && !GameScreen.this.shieldDebugKeyWasDown) {
-                        if (GameScreen.this.playerStatus.activateShield())
-                            GameScreen.this.logger.info(
-                                    "Debug shield granted.");
-                        else
-                            GameScreen.this.logger.info(
-                                    "Debug shield refused (ship not "
-                                            + "shield-capable).");
-                    }
-                    GameScreen.this.shieldDebugKeyWasDown = shieldKeyDown;
-                }
-            }
-
-            PlayerSlot primaryPlayer = GameScreen.this.players.get(0);
-            boolean grenadeKeyDown = inputManager.isKeyDown(
-                    primaryPlayer.getKey(ControlsConfig.GRENADE));
-            if (GameScreen.this.playerStatus.isAlive()
-                    && !GameScreen.this.ship.isDestroyed()
-                    && grenadeKeyDown
-                    && !primaryPlayer.isGrenadeKeyPressed()
-                    && !isGrenadeKeyBoundElsewhere(primaryPlayer)
-                    && GameScreen.this.ship.launchGrenade(
-                            GameScreen.this.grenades, GRENADE_DETONATION_Y)) {
-                AudioManager.playSFX(
-                        "audio/sfx/item_grenade_launch.wav");
-                GameScreen.this.publishItemUsed(
-                        UsedItemType.CLUSTER_GRENADE);
-            }
-            primaryPlayer.setGrenadeKeyPressed(grenadeKeyDown);
-        }
-
-        private void updateSecondaryPlayers() {
-            for (int index = 1; index < GameScreen.this.players.size();
-                    index++) {
-                PlayerSlot player = GameScreen.this.players.get(index);
-                Ship playerShip = player.getShip();
-                boolean grenadeKeyDown = inputManager.isKeyDown(
-                        player.getKey(ControlsConfig.GRENADE));
-                if (!player.isAlive() || playerShip.isDestroyed()) {
-                    player.setGrenadeKeyPressed(grenadeKeyDown);
-                    continue;
-                }
-
-                if (grenadeKeyDown
-                        && !isGrenadeKeyBoundElsewhere(player)
-                        && !player.isGrenadeKeyPressed()
-                        && playerShip.launchGrenade(GameScreen.this.grenades,
-                                GRENADE_DETONATION_Y)) {
-                    AudioManager.playSFX(
-                            "audio/sfx/item_grenade_launch.wav");
-                    GameScreen.this.publishItemUsed(
-                            UsedItemType.CLUSTER_GRENADE);
-                }
-                player.setGrenadeKeyPressed(grenadeKeyDown);
-            }
-        }
-
-        private boolean isGrenadeKeyBoundElsewhere(
-                final PlayerSlot grenadePlayer) {
-            int grenadeKey = grenadePlayer.getKey(ControlsConfig.GRENADE);
-            for (PlayerSlot player : GameScreen.this.players) {
-                if (player.getKey(ControlsConfig.LEFT) == grenadeKey
-                        || player.getKey(ControlsConfig.RIGHT) == grenadeKey
-                        || player.getKey(ControlsConfig.FIRE) == grenadeKey)
-                    return true;
-            }
-            return false;
         }
     }
 }

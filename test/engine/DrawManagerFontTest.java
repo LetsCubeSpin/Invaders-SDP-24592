@@ -107,7 +107,7 @@ class DrawManagerFontTest {
     }
 
     private void finishDrawing() {
-        drawManager.completeDrawing();
+        drawManager.completeDrawing(screen);
         drawingOpen = false;
     }
 }

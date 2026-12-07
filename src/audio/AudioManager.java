@@ -145,6 +145,28 @@ public class AudioManager {
     }
 
     /**
+     * Pauses the currently playing background music.
+     */
+    public static void pauseBGM() {
+        try {
+            bgmBus.setPaused(true);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "Failed to pause BGM: " + e, e);
+        }
+    }
+
+    /**
+     * Resumes the previously paused background music.
+     */
+    public static void resumeBGM() {
+        try {
+            bgmBus.setPaused(false);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "Failed to resume BGM: " + e, e);
+        }
+    }
+
+    /**
      * Plays the specified sound effect once.
      * Multiple sound effects can play simultaneously.
      * Each playback receives a separate ID.
@@ -166,6 +188,22 @@ public class AudioManager {
             logger.log(Level.WARNING, "Failed to play SFX [path=" + path + "]: " + e, e);
         }
         return -1;
+    }
+
+    /**
+     * Stops the specified sound effect by removing its playback from the bus.
+     * Cached audio sample data remains available for subsequent playback.
+     * If the ID is unknown or already completed, logs a warning
+     * and returns without stopping any other sound effect.
+     *
+     * @param id the playback ID returned by playSFX
+     */
+    public static void stopSFX(int id) {
+        try {
+            sfxBus.stop(id);
+        } catch (Exception e) {
+            logger.log(Level.WARNING, "Failed to stop SFX [id=" + id + "]: " + e, e);
+        }
     }
 
     /**

@@ -80,21 +80,13 @@ run_case() {
 }
 run_case 'picker, JAVA_HOME, success cleanup' 0
 [ "$(wc -l < "$logs/java.args" | tr -d ' ')" = 8 ] || die 'picker received selection arguments'
-run_case 'three selections and explicit JDK' 0 --jdk-root "$jdk" --route truce --stage 7 --difficulty easy
-printf 'TRUCE\n7\nEASY\n' > "$logs/expected"
-tail -n 3 "$logs/java.args" > "$logs/selection"
-cmp "$logs/expected" "$logs/selection" || die 'selection argument boundaries changed'
-run_case 'legacy STANDARD selection' 0 --route truce --stage 7 --difficulty easy --ship standard
+run_case 'four selections and explicit JDK' 0 --jdk-root "$jdk" --route truce --stage 7 --difficulty easy --ship standard
 printf 'TRUCE\n7\nEASY\nSTANDARD\n' > "$logs/expected"
 tail -n 4 "$logs/java.args" > "$logs/selection"
-cmp "$logs/expected" "$logs/selection" || die 'legacy ship argument was not forwarded'
-run_case 'unsupported legacy ship' 2 --route truce --stage 7 --difficulty easy --ship rapid
-grep -Fx 'Ship must be STANDARD.' "$logs/output" >/dev/null || die 'unsupported legacy ship was accepted'
-run_case 'ship without selection' 2 --ship STANDARD
-grep -Fx 'Combat modifiers require all three selections.' "$logs/output" >/dev/null || die 'ship without selection was accepted'
-run_case 'explicit modifier arguments' 0 --route truce --stage 7 --difficulty easy \
+cmp "$logs/expected" "$logs/selection" || die 'selection argument boundaries changed'
+run_case 'explicit modifier arguments' 0 --route truce --stage 7 --difficulty easy --ship standard \
     --enemy-speed-multiplier 0.5 --starting-lives 15 --invincible ON --enemy-hp-multiplier 2.0
-printf '%s\n' TRUCE 7 EASY --invincible ON --starting-lives 15 --enemy-hp-multiplier 2.0 --enemy-speed-multiplier 0.5 > "$logs/expected"
+printf '%s\n' TRUCE 7 EASY STANDARD --invincible ON --starting-lives 15 --enemy-hp-multiplier 2.0 --enemy-speed-multiplier 0.5 > "$logs/expected"
 tail -n +9 "$logs/java.args" > "$logs/selection"
 cmp "$logs/expected" "$logs/selection" || die 'wrong modifier values or argument boundaries'
 grep -Fx 'src:test' "$logs/compiler.args" >/dev/null || die 'wrong Unix source path'
@@ -107,14 +99,19 @@ run_case 'duplicate selection' 2 --route TRUCE --route TRUCE
 run_case 'modifier without selections' 2 --invincible ON
 run_case 'duplicate modifier' 2 --starting-lives 15 --starting-lives 1
 run_case 'missing modifier value' 2 --enemy-hp-multiplier
-run_case 'invalid route' 2 --route 'TRUCE; touch injected' --stage 7 --difficulty EASY
-run_case 'invalid difficulty' 2 --route TRUCE --stage 7 --difficulty IMPOSSIBLE
+run_case 'invalid route' 2 --route 'TRUCE; touch injected' --stage 7 --difficulty EASY --ship STANDARD
+run_case 'invalid difficulty' 2 --route TRUCE --stage 7 --difficulty IMPOSSIBLE --ship STANDARD
+run_case 'invalid ship' 2 --route TRUCE --stage 7 --difficulty EASY --ship UNKNOWN
 for difficulty in NORMAL HARD; do
-    run_case "retired difficulty $difficulty" 2 --route TRUCE --stage 7 --difficulty "$difficulty"
+    run_case "retired difficulty $difficulty" 2 --route TRUCE --stage 7 --difficulty "$difficulty" --ship STANDARD
     grep -Fx 'Difficulty must be EASY.' "$logs/output" >/dev/null || die 'missing supported difficulty'
 done
+for ship in SPEEDSTER TANK; do
+    run_case "retired ship $ship" 2 --route TRUCE --stage 7 --difficulty EASY --ship "$ship"
+    grep -Fx 'Ship must be STANDARD.' "$logs/output" >/dev/null || die 'missing supported ship'
+done
 for stage in 0 8 3.5 -1 '1; exit 0'; do
-    run_case "invalid stage $stage" 2 --route TRUCE --stage "$stage" --difficulty EASY
+    run_case "invalid stage $stage" 2 --route TRUCE --stage "$stage" --difficulty EASY --ship STANDARD
 done
 run_case 'missing JDK' 2 --jdk-root "$work/missing JDK"
 mkdir -p "$work/compiler only/bin"
@@ -152,17 +149,17 @@ JAVA_HOME=$original_java_home
 export JAVA_TOOL_OPTIONS='-Djava.awt.headless=true'
 unset JDK_JAVAC_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
 launcher=$project/scripts/run-story-debug.sh
-run_case 'real JDK direct mode fails headlessly and cleans' 1 --route TRUCE --stage 7 --difficulty EASY
+run_case 'real JDK direct mode fails headlessly and cleans' 1 --route TRUCE --stage 7 --difficulty EASY --ship STANDARD
 grep -F 'HeadlessException' "$logs/output" >/dev/null || die 'runtime failed before the GUI boundary'
-grep -F 'Route TRUCE   |   Stage 7   |   EASY' "$logs/output" >/dev/null || die 'shared Java selection did not run'
-run_case 'real JDK modified direct mode reaches GUI' 1 --route TRUCE --stage 7 --difficulty EASY \
+grep -F 'Route TRUCE   |   Stage 7   |   EASY   |   STANDARD' "$logs/output" >/dev/null || die 'shared Java selection did not run'
+run_case 'real JDK modified direct mode reaches GUI' 1 --route TRUCE --stage 7 --difficulty EASY --ship STANDARD \
     --starting-lives 15 --enemy-hp-multiplier 2.0 --invincible ON --enemy-speed-multiplier 0.5
 grep -F 'HeadlessException' "$logs/output" >/dev/null || die 'modified launch failed before GUI'
 grep -F 'Invincible: ON   Starting lives: 15' "$logs/output" >/dev/null || die 'wrong player modifiers'
 grep -F 'Enemy HP: 2.0x   Enemy speed: 0.5x' "$logs/output" >/dev/null || die 'wrong enemy modifiers'
-run_case 'real JDK rejects HP above the upper bound' 1 --route TRUCE --stage 7 --difficulty EASY --enemy-hp-multiplier 4.00000000000000001
+run_case 'real JDK rejects HP above the upper bound' 1 --route TRUCE --stage 7 --difficulty EASY --ship STANDARD --enemy-hp-multiplier 4.00000000000000001
 grep -F 'Enemy HP multiplier must be between 0.25 and 4.0.' "$logs/output" >/dev/null || die 'HP multiplier was not rejected during parsing'
-run_case 'real JDK rejects speed below the lower bound' 1 --route TRUCE --stage 7 --difficulty EASY --enemy-speed-multiplier 0.2499999999999999999
+run_case 'real JDK rejects speed below the lower bound' 1 --route TRUCE --stage 7 --difficulty EASY --ship STANDARD --enemy-speed-multiplier 0.2499999999999999999
 grep -F 'Enemy speed multiplier must be between 0.25 and 4.0.' "$logs/output" >/dev/null || die 'speed multiplier was not rejected during parsing'
 run_case 'real JDK picker fails headlessly and cleans' 1
 grep -F 'HeadlessException' "$logs/output" >/dev/null || die 'picker did not reach the GUI boundary'

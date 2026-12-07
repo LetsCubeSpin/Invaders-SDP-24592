@@ -79,7 +79,7 @@ class StoryProgressTest {
     void stageThreeBossIsKnownBeforeTheSecondQuestion() {
         StoryProgress progress = new StoryProgress();
         progress.chooseFirst(1);
-        assertEquals(Boss.BossType.NOX, progress.bossForStage(3));
+        assertEquals(Boss.BossType.BOSS_B, progress.bossForStage(3));
         assertNull(progress.bossForStage(2));
     }
 
@@ -94,19 +94,20 @@ class StoryProgressTest {
     }
 
     @Test
-    void routeWeaponMetadataRemainsAvailableForPlanning() {
-        assertEquals(BulletType.MULTI, StoryRoute.HYBRID.getWeapon());
-        assertEquals(BulletType.RAPID, StoryRoute.HUMAN_VICTORY.getWeapon());
-        assertEquals(BulletType.NORMAL, StoryRoute.HOMECOMING.getWeapon());
-        assertEquals(BulletType.MULTI, StoryRoute.TRUCE.getWeapon());
+    void firstThreeStagesKeepTheShipWeapon() {
+        StoryProgress progress = new StoryProgress();
+        progress.chooseFirst(0);
+        for (int stage = 1; stage <= 3; stage++)
+            assertEquals(BulletType.RAPID,
+                    progress.weaponForStage(stage, BulletType.RAPID));
+    }
 
+    @Test
+    void laterStagesUseTheRouteWeapon() {
         StoryProgress progress = answered(0, 0);
-        assertEquals(BulletType.NORMAL,
-                progress.weaponForStage(3, BulletType.NORMAL));
-        assertEquals(BulletType.MULTI,
-                progress.weaponForStage(4, BulletType.NORMAL));
-        assertThrows(IllegalArgumentException.class,
-                () -> progress.weaponForStage(4, null));
+        for (int stage = 4; stage <= 7; stage++)
+            assertEquals(StoryRoute.HYBRID.getWeapon(),
+                    progress.weaponForStage(stage, BulletType.NORMAL));
     }
 
     @Test
@@ -128,6 +129,15 @@ class StoryProgressTest {
                 () -> StoryProgress.isBossStage(0));
         assertThrows(IllegalArgumentException.class,
                 () -> progress.bossForStage(8));
+        assertThrows(IllegalArgumentException.class,
+                () -> progress.weaponForStage(0, BulletType.NORMAL));
+    }
+
+    @Test
+    void shipWeaponMustBeGiven() {
+        StoryProgress progress = answered(0, 0);
+        assertThrows(IllegalArgumentException.class,
+                () -> progress.weaponForStage(1, null));
     }
 
     @Test

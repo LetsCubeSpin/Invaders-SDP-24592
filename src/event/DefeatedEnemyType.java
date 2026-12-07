@@ -26,26 +26,5 @@ public enum DefeatedEnemyType {
     /** Final boss of the Truce route (OBELISK). */
     BOSS_D,
     /** No classification was supplied by the caller. */
-    UNKNOWN;
-
-    /**
-     * Maps a boss's stable identifier to the event classification used by
-     * records and listeners.
-     */
-    public static DefeatedEnemyType forBossId(final String bossId) {
-        if (bossId == null)
-            return UNKNOWN;
-        switch (bossId) {
-        case "BOSS_A":
-            return BOSS_A;
-        case "BOSS_B":
-            return BOSS_B;
-        case "BOSS_C":
-            return BOSS_C;
-        case "BOSS_D":
-            return BOSS_D;
-        default:
-            return UNKNOWN;
-        }
-    }
+    UNKNOWN
 }

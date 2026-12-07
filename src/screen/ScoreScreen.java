@@ -62,7 +62,30 @@ public class ScoreScreen extends MenuScreen {
 	private final ScoreNameInput nameInput;
 
 	/**
-	 * Without the run statistics, the accuracy shown is 0.
+	 * Constructor, establishes the properties of the screen.
+	 *
+	 * @param width
+	 *            Screen width.
+	 * @param height
+	 *            Screen height.
+	 * @param fps
+	 *            Frames per second, frame rate at which the game is run.
+	 * @param state
+	 *            Current game state.
+	 */
+    public ScoreScreen(final int width, final int height, final int fps, final GameState state) {
+        this(width,height,fps,state,false,Collections.<AchievementUnlock>emptyList());
+    }
+    public ScoreScreen(final int width, final int height, final int fps,
+            final GameState state, final boolean infiniteMode) {
+        this(width,height,fps,state,infiniteMode,Collections.<AchievementUnlock>emptyList());
+    }
+    public ScoreScreen(final int width, final int height, final int fps,
+            final GameState state, final List<AchievementUnlock> unlocks) {
+        this(width,height,fps,state,false,unlocks);
+    }
+    /**
+     * Without the run statistics, the accuracy shown is 0.
      *
      * <p>For tests only. A real run must pass its statistics to the
      * constructor that takes {@link RunStats}; otherwise the score screen
@@ -234,7 +257,7 @@ public class ScoreScreen extends MenuScreen {
                     this.stageFailed && !this.infiniteMode ? this.level : 0, this.gameCleared,
                     this.modeLabel, achievementPage(this.runUnlocks.size(),
                             System.currentTimeMillis() - this.createdAt));
-            drawManager.completeDrawing(); return;
+            drawManager.completeDrawing(this); return;
         }
 
 		drawManager.drawGameOver(this, this.inputDelay.checkFinished(),
@@ -249,7 +272,7 @@ public class ScoreScreen extends MenuScreen {
 			drawManager.drawNameInput(this, this.nameInput.getCharacters(),
 					this.nameInput.getSelectedPosition());
 
-		drawManager.completeDrawing();
+		drawManager.completeDrawing(this);
 	}
 
 }

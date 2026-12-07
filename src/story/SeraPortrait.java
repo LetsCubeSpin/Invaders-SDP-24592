@@ -46,6 +46,31 @@ public final class SeraPortrait {
     }
 
     /**
+     * How closed the eyes are, from 0 (open) to 1 (shut).
+     *
+     * @param seconds animation time.
+     * @return how closed the eyes are.
+     */
+    public static double blink(final double seconds) {
+        return LinePortrait.blink(seconds);
+    }
+
+    /**
+     * Draws the portrait with her mouth shut.
+     *
+     * @param g0 target graphics.
+     * @param x left edge of the frame.
+     * @param y top edge of the frame.
+     * @param w frame width.
+     * @param h frame height.
+     * @param seconds animation time.
+     */
+    public static void draw(final Graphics2D g0, final int x, final int y,
+            final int w, final int h, final double seconds) {
+        draw(g0, x, y, w, h, seconds, false);
+    }
+
+    /**
      * Draws the portrait into the given screen rectangle.
      *
      * @param g0 target graphics.

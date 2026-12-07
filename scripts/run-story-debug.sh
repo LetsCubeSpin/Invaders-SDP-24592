@@ -4,12 +4,11 @@ set -eu
 
 usage() {
     printf '%s\n' 'Usage: sh scripts/run-story-debug.sh [--jdk-root JDK_HOME]' \
-        '       [--route ROUTE --stage 1..7 --difficulty EASY [--ship STANDARD]]' \
+        '       [--route ROUTE --stage 1..7 --difficulty EASY --ship STANDARD]' \
         '       [--invincible ON|OFF] [--starting-lives 1..99]' \
         '       [--enemy-hp-multiplier 0.25..4] [--enemy-speed-multiplier 0.25..4]' \
-        'Omit all three selections for repeat testing; supply all three for one stage only.' \
-        '--ship STANDARD is optional and retained for compatibility.' \
-        'Combat modifiers require all three selections.' \
+        'Omit all four selections for repeat testing; supply all four for one stage only.' \
+        'Combat modifiers require all four selections.' \
         'Requires JDK 17+ and a desktop session.'
 }
 fail() { printf '%s\n' "$*" >&2; exit 2; }
@@ -33,7 +32,7 @@ while [ "$#" -gt 0 ]; do
                 --route) route=$2; selections=$((selections + 1)) ;;
                 --stage) stage=$2; selections=$((selections + 1)) ;;
                 --difficulty) difficulty=$2; selections=$((selections + 1)) ;;
-                --ship) ship=$2 ;;
+                --ship) ship=$2; selections=$((selections + 1)) ;;
                 --invincible) invincible=$2 ;;
                 --starting-lives) starting_lives=$2 ;;
                 --enemy-hp-multiplier) enemy_hp=$2 ;;
@@ -44,18 +43,16 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 if [ "$selections" -ne 0 ]; then
-    [ "$selections" -eq 3 ] || fail 'Specify all three selections, or omit all to open the picker.'
+    [ "$selections" -eq 4 ] || fail 'Specify all four selections, or omit all to open the picker.'
     route=$(printf '%s' "$route" | LC_ALL=C tr '[:lower:]' '[:upper:]')
     difficulty=$(printf '%s' "$difficulty" | LC_ALL=C tr '[:lower:]' '[:upper:]')
+    ship=$(printf '%s' "$ship" | LC_ALL=C tr '[:lower:]' '[:upper:]')
     case "$route" in HYBRID|HUMAN_VICTORY|HOMECOMING|TRUCE) ;; *) fail 'Invalid route.' ;; esac
     case "$stage" in [1-7]) ;; *) fail 'Stage must be an integer from 1 to 7.' ;; esac
     [ "$difficulty" = EASY ] || fail 'Difficulty must be EASY.'
-    if [ -n "$ship" ]; then
-        ship=$(printf '%s' "$ship" | LC_ALL=C tr '[:lower:]' '[:upper:]')
-        [ "$ship" = STANDARD ] || fail 'Ship must be STANDARD.'
-    fi
-elif [ -n "$ship$invincible$starting_lives$enemy_hp$enemy_speed" ]; then
-    fail 'Combat modifiers require all three selections.'
+    [ "$ship" = STANDARD ] || fail 'Ship must be STANDARD.'
+elif [ -n "$invincible$starting_lives$enemy_hp$enemy_speed" ]; then
+    fail 'Combat modifiers require all four selections.'
 fi
 
 # Prefix relative paths before cd so a name beginning with '-' is never an option.
@@ -132,10 +129,7 @@ if (cd "$repo" && "$compiler" --release 17 -encoding UTF-8 -d "$session/classes"
     status=$?; printf '%s\n' "javac failed ($status)." >&2; exit "$status"
 fi
 set --
-if [ "$selections" -eq 3 ]; then
-    set -- "$route" "$stage" "$difficulty"
-    [ -z "$ship" ] || set -- "$@" "$ship"
-fi
+if [ "$selections" -eq 4 ]; then set -- "$route" "$stage" "$difficulty" "$ship"; fi
 [ -z "$invincible" ] || set -- "$@" --invincible "$invincible"
 [ -z "$starting_lives" ] || set -- "$@" --starting-lives "$starting_lives"
 [ -z "$enemy_hp" ] || set -- "$@" --enemy-hp-multiplier "$enemy_hp"

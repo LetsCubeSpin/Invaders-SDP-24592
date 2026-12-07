@@ -3,9 +3,10 @@ package event;
 /**
  * Player bullets fired in one frame, for accuracy statistics.
  *
- * <p>Each player shot is reported separately. The bullet counts of all events
- * add up to the {@code bulletsShot} total the screens keep, so accuracy
- * computed from these events matches the score screen.</p>
+ * <p>The first volley of a shot and each later volley of a rapid-fire burst
+ * are separate events. The bullet counts of all events add up to the
+ * {@code bulletsShot} total the screens keep, so accuracy computed from these
+ * events matches the score screen.</p>
  *
  * <p>Like {@link EnemyDefeatedEvent}, the event ID must stay the same if the
  * same shot is delivered again, so a listener can drop the duplicate.</p>

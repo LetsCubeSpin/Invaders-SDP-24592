@@ -32,7 +32,7 @@ public final class CustomLevelScreen extends MenuScreen {
         super.update();
         drawManager.initDrawing(this);
         drawManager.drawCustomLevelMenu(this, selected, levelCount);
-        drawManager.completeDrawing();
+        drawManager.completeDrawing(this);
         if (hovered >= 0) selected = hovered;
         if (!menuReady()) return;
         if (clicked >= 0) {

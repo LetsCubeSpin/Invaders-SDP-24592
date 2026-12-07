@@ -110,6 +110,6 @@ public class SettingsScreen extends MenuScreen {
     private void draw() {
         drawManager.initDrawing(this);
         drawManager.drawSettingsMenu(this, this.selectedOption);
-        drawManager.completeDrawing();
+        drawManager.completeDrawing(this);
     }
 }

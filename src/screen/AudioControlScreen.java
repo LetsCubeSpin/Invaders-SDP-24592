@@ -260,6 +260,6 @@ public class AudioControlScreen extends MenuScreen {
 				AudioManager.getBGMVolume(), AudioManager.getSFXVolume(),
 				AudioManager.isMuted());
 
-		drawManager.completeDrawing();
+		drawManager.completeDrawing(this);
 	}
 }

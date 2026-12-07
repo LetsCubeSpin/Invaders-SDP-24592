@@ -299,7 +299,7 @@ class EnemyDefeatClassificationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"3, ARGUS", "5, NOX"})
+    @CsvSource({"3, BOSS_A", "5, BOSS_B"})
     void aDefeatedBossIsClassifiedOnceOnTheSameRoute(final int stage,
             final Boss.BossType expected) throws Exception {
         GameScreen game = campaign(stage, "boss-" + stage);
@@ -311,7 +311,7 @@ class EnemyDefeatClassificationTest {
 
         damageBoss(game, 1);
         assertEquals(1, defeats.size(), "the boss defeat arrives once");
-        assertSame(DefeatedEnemyType.valueOf(expected.getId()),
+        assertSame(DefeatedEnemyType.valueOf(expected.name()),
                 defeats.types().get(0), "the boss type travels on the event");
         assertEquals(destroyedBefore + 1,
                 game.getGameState().getShipsDestroyed(),
@@ -420,7 +420,7 @@ class EnemyDefeatClassificationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"3, ARGUS", "5, NOX"})
+    @CsvSource({"3, BOSS_A", "5, BOSS_B"})
     void aBossDefeatIdIsGroupedUnderItsBossType(final int stage,
             final Boss.BossType expected) throws Exception {
         GameScreen game = campaign(stage, "boss-id-" + stage);
@@ -430,7 +430,7 @@ class EnemyDefeatClassificationTest {
 
         assertEquals(1, defeats.size());
         assertTrue(defeats.ids().get(0).startsWith(
-                expected.getId() + GameScreen.DEFEAT_ID_SEPARATOR),
+                expected.name() + GameScreen.DEFEAT_ID_SEPARATOR),
                 "the boss defeat ID is grouped under " + expected);
     }
 

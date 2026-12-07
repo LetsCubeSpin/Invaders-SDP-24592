@@ -256,7 +256,7 @@ class AchievementToastTest {
             assertTrue(changed > 0, "the notice is drawn with " + free + " free");
             javax.imageio.ImageIO.write(image, "png",
                     directory.resolve("toast-free-from-" + free + ".png").toFile());
-            draw.completeDrawing();
+            draw.completeDrawing(screen);
         }
     }
 

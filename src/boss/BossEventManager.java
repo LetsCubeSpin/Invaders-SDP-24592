@@ -27,7 +27,10 @@ public final class BossEventManager {
     }
 
     /**
-     * Removes a previously registered listener.
+     * Removes a listener.
+     *
+     * @param listener
+     *            Listener to remove.
      */
     public void removeListener(final BossEventListener listener) {
         this.listeners.remove(listener);
@@ -40,7 +43,7 @@ public final class BossEventManager {
      *            Event to send.
      */
     public void publish(final BossEvent event) {
-        // Changes to the listener list do not affect this dispatch.
+        // Copy so that a listener may remove itself safely.
         for (BossEventListener listener
                 : new ArrayList<BossEventListener>(this.listeners))
             listener.onBossEvent(event);

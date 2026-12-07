@@ -36,8 +36,8 @@ class InfiniteBossWaveTest {
             int expectedScore = 0;
             // This seed covers all four bosses and consecutive encounters with C.
             ((Random) field(game, "bossRandom").get(game)).setSeed(33L);
-            Boss.BossType[] expected = {Boss.BossType.VESPERA, Boss.BossType.VESPERA,
-                    Boss.BossType.OBELISK, Boss.BossType.ARGUS, Boss.BossType.NOX};
+            Boss.BossType[] expected = {Boss.BossType.BOSS_C, Boss.BossType.BOSS_C,
+                    Boss.BossType.BOSS_D, Boss.BossType.BOSS_A, Boss.BossType.BOSS_B};
             for (int wave = 1; wave <= 25; wave++) {
                 assertEquals(wave, game.getGameState().getLevel());
                 assertEquals(wave, session.getStats().getWavesReached());
@@ -71,7 +71,7 @@ class InfiniteBossWaveTest {
                     assertTrue(game.getPlayerStatus(0).isAlive());
                     assertEquals(2, game.getGameState().getLivesRemaining());
                 }
-                if (boss.getType() == Boss.BossType.VESPERA) {
+                if (boss.getType() == Boss.BossType.BOSS_C) {
                     for (int i = 0; i < 2; i++) {
                         expire(manager.getAttackSystem(), "summonCooldown");
                         game.update();
@@ -83,7 +83,7 @@ class InfiniteBossWaveTest {
                 game.update();
                 assertEquals(hp - 50, manager.getHudInfo().getCurrentHealth());
                 assertEquals(wave, game.getGameState().getLevel());
-                if (boss.getType() == Boss.BossType.OBELISK)
+                if (boss.getType() == Boss.BossType.BOSS_D)
                     checkObeliskAttacks(game, manager);
                 hostile.add(new BossBullet(20, 200, 0, 1, 1, false));
                 for (int remaining = boss.getCurrentHealth(); remaining > 0; remaining -= 50)

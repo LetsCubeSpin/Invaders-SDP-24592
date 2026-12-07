@@ -27,6 +27,11 @@ public final class AchievementUnlock {
         return this.achievement.getTitle(this.tier);
     }
 
+    /** @return the condition met for this tier. */
+    public String getCondition() {
+        return this.achievement.getCondition(this.tier);
+    }
+
     @Override
     public boolean equals(final Object other) {
         if (!(other instanceof AchievementUnlock))
