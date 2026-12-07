@@ -43,10 +43,6 @@ public enum ShipType {
         return this.speed;
     }
 
-    public int getShootCooldown() {
-        return this.shootingInterval;
-    }
-
     public int getShootingInterval() {
         return this.shootingInterval;
     }
@@ -55,16 +51,8 @@ public enum ShipType {
         return this.maxLives;
     }
 
-    public boolean hasShield() {
-        return this.shieldCapable;
-    }
-
     public boolean isShieldCapable() {
         return this.shieldCapable;
-    }
-
-    public BulletType getBulletType() {
-        return BulletType.NORMAL;
     }
 
 }

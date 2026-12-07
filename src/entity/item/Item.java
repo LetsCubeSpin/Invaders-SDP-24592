@@ -36,10 +36,6 @@ public abstract class Item extends Entity {
         return vfx.Icon.BUFF;
     }
 
-    public boolean isCollected() {
-        return this.isCollected;
-    }
-
     public void setCollected(final boolean collected) {
         this.isCollected = collected;
     }

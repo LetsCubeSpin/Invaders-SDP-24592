@@ -28,13 +28,15 @@ public class Boss extends Entity {
     /** Kinds of bosses and their base values. */
     public enum BossType {
         /** Slow boss. */
-        BOSS_A(850, 1, 0.5, 0.25, 500, GameColors.BOSS_A),
+        ARGUS("BOSS_A", 850, 1, 0.5, 0.25, 500, GameColors.ARGUS),
         /** Fast boss, gets stronger earlier. */
-        BOSS_B(800, 3, 0.7, 0.4, 800, GameColors.BOSS_B),
-        /** VESPERA, summons minions **/
-        BOSS_C(800, 3, 0.7, 0.4, 1000, GameColors.BOSS_C),
+        NOX("BOSS_B", 800, 3, 0.7, 0.4, 800, GameColors.NOX),
+        /** Vespera summons minions. */
+        VESPERA("BOSS_C", 800, 3, 0.7, 0.4, 1000, GameColors.VESPERA),
 		/** OBELISK, periodic shield in phase 2 and laser beam in phase 3. */
-		BOSS_D(1000, 2, 0.7, 0.4, 1500, GameColors.BOSS_D);
+		OBELISK("BOSS_D", 1000, 2, 0.7, 0.4, 1500, GameColors.OBELISK);
+        /** Stable identifier used by persisted events and run statistics. */
+        private final String id;
         /** Maximum health of this kind of boss. */
         private final int maxHealth;
         /** Base horizontal speed in pixels per frame. */
@@ -48,15 +50,26 @@ public class Boss extends Entity {
         /** Base color shared by the sprite and health bar. */
         private final Color color;
 
-        BossType(final int maxHealth, final int speed,
+        BossType(final String id, final int maxHealth, final int speed,
                  final double phase2Threshold, final double phase3Threshold,
                  final int pointValue, final Color color) {
+            this.id = id;
             this.maxHealth = maxHealth;
             this.speed = speed;
             this.phase2Threshold = phase2Threshold;
             this.phase3Threshold = phase3Threshold;
             this.pointValue = pointValue;
             this.color = color;
+        }
+
+        /** @return Stable identifier for events and persisted statistics. */
+        public String getId() {
+            return this.id;
+        }
+
+        /** @return Name shown to players. */
+        public String getDisplayName() {
+            return name();
         }
 
         public int getMaxHealth() {

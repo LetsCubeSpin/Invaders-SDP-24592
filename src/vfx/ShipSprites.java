@@ -3,7 +3,6 @@ package vfx;
 import java.awt.Color;
 
 import engine.GameColors;
-import entity.ShipType;
 
 /**
  * Custom sprites for the player ship and the bullets. They keep
@@ -11,7 +10,7 @@ import entity.ShipType;
  */
 public final class ShipSprites {
 
-	/** Classic fighter with side cannons for the Standard Ship. */
+	/** Classic fighter with side cannons. */
 	private static final boolean[][] STANDARD = parse(
 			"......#......",
 			"......#......",
@@ -44,14 +43,8 @@ public final class ShipSprites {
 	private ShipSprites() {
 	}
 
-	/**
-	 * Returns the sprite for a ship type.
-	 *
-	 * @param shipType
-	 *            Ship type to look up.
-	 * @return Sprite indexed [x][y].
-	 */
-	public static boolean[][] forType(final ShipType shipType) {
+	/** @return The standard player ship sprite indexed [x][y]. */
+	public static boolean[][] playerShip() {
 		return STANDARD;
 	}
 
@@ -70,22 +63,11 @@ public final class ShipSprites {
 	}
 
 	private static boolean[][] parse(final String... rows) {
-		boolean[][] sprite = new boolean[rows[0].length()][rows.length];
-		for (int y = 0; y < rows.length; y++)
-			for (int x = 0; x < rows[y].length(); x++)
-				sprite[x][y] = rows[y].charAt(x) == '#';
-		return sprite;
+		return PixelArt.mask('#', rows);
 	}
 
 	private static Color[][] parseColors(final String legend,
 			final Color[] colors, final String... rows) {
-		Color[][] sprite = new Color[rows[0].length()][rows.length];
-		for (int y = 0; y < rows.length; y++)
-			for (int x = 0; x < rows[y].length(); x++) {
-				int key = legend.indexOf(rows[y].charAt(x));
-				if (key >= 0)
-					sprite[x][y] = colors[key];
-			}
-		return sprite;
+		return PixelArt.colors(legend, colors, rows);
 	}
 }

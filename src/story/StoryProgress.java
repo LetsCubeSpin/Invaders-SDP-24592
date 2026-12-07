@@ -5,7 +5,7 @@ import entity.BulletType;
 
 /**
  * Remembers the answers given during one story run and tells, for each
- * stage, which boss appears and which weapon is used.
+ * stage which boss appears.
  *
  * Stages are 1-based, from 1 to {@link #TOTAL_STAGES}.
  */
@@ -124,16 +124,12 @@ public final class StoryProgress {
             boss = getRoute().getFinalBoss();
         if (boss == null)
             return -1;
-        switch (boss) {
-        case BOSS_A:
-            return 0;
-        case BOSS_B:
-            return 1;
-        case BOSS_C:
-            return 2;
-        default:
-            return 3;
-        }
+        return switch (boss) {
+            case ARGUS -> 0;
+            case NOX -> 1;
+            case VESPERA -> 2;
+            case OBELISK -> 3;
+        };
     }
 
     /**
@@ -149,14 +145,11 @@ public final class StoryProgress {
     }
 
     /**
-     * Returns the weapon of a stage. Stages before the second question use
-     * the ship's own weapon. Later stages use the weapon of the route.
+     * Returns the planned weapon for a stage without applying it to gameplay.
      *
-     * @param stage
-     *            Stage number, 1 to 7.
-     * @param shipWeapon
-     *            Weapon of the ship the player picked.
-     * @return Weapon to use on the stage.
+     * @param stage stage number, 1 to 7
+     * @param shipWeapon planned player-ship weapon
+     * @return the selected ship weapon for early stages, otherwise the route weapon
      */
     public BulletType weaponForStage(final int stage,
             final BulletType shipWeapon) {

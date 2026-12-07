@@ -393,15 +393,6 @@ public class PlayerStatus {
 	}
 
 	/**
-	 * Reports whether the selected ship may hold a shield at all.
-	 *
-	 * @return True if a shield can be raised.
-	 */
-	public final boolean isShieldCapable() {
-		return this.shieldCapable;
-	}
-
-	/**
 	 * Reads the clock the shield is measured against. Tests override this to
 	 * reach the expiry boundary without waiting. A pause feature would also
 	 * hook in here, since the wall clock keeps running while the game is

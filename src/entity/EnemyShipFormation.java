@@ -834,21 +834,6 @@ private int getBulletSpeed() {
 	}
 
 	/**
-	 * Destroys a ship that touched the player, removing it from the shooters
-	 * in the same frame.
-	 *
-	 * @param enemyShip
-	 *            Ship that collided with the player.
-	 * @return True if the ship was destroyed now, false if it already was.
-	 */
-	public final boolean destroyOnPlayerCollision(final EnemyShip enemyShip) {
-		if (enemyShip == null || enemyShip.isDestroyed())
-			return false;
-		destroy(enemyShip);
-		return true;
-	}
-
-	/**
 	 * Returns the number of enemy ships still alive, for the HUD.
 	 *
 	 * @return Remaining enemy ships.
@@ -873,20 +858,6 @@ private int getBulletSpeed() {
 	 */
 	public final int getDestroyedCount() {
 		return getTotalCount() - this.shipCount;
-	}
-
-	/**
-	 * Returns the points the player can still earn from alive ships.
-	 *
-	 * @return Remaining points.
-	 */
-	public final int getRemainingPoints() {
-		int points = 0;
-		for (List<EnemyShip> column : this.enemyShips)
-			for (EnemyShip ship : column)
-				if (!ship.isDestroyed())
-					points += ship.getPointValue();
-		return points;
 	}
 
 	/**

@@ -73,8 +73,6 @@ public final class GameplayEventPublisher {
 
     /**
      * Removes a previously registered listener.
-     *
-     * 이전에 등록된 리스너를 제거합니다.
      */
     public <T extends GameplayEvent> void unsubscribe(
             final Class<T> eventType,
@@ -83,14 +81,12 @@ public final class GameplayEventPublisher {
         if (eventType == null || listener == null)
             return;
 
-        Set<GameplayEventListener<? extends GameplayEvent>>
-                eventListeners = this.listeners.get(eventType);
-
+        Set<GameplayEventListener<? extends GameplayEvent>> eventListeners =
+                this.listeners.get(eventType);
         if (eventListeners == null)
             return;
 
         eventListeners.remove(listener);
-
         if (eventListeners.isEmpty())
             this.listeners.remove(eventType);
     }

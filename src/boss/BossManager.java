@@ -147,7 +147,7 @@ public final class BossManager {
             final double attackIntervalScale) {
         if (this.boss != null && !this.finished)
             return null;
-        String key = request.getBossType() + ":" + request.getLevel() + ":"
+        String key = request.getBossType().getId() + ":" + request.getLevel() + ":"
                 + request.getWave();
         if (this.defeatedBosses.contains(key))
             return null;
@@ -221,7 +221,8 @@ public final class BossManager {
         if (this.gameplayEvents == null || this.runId == null
                 || this.runId.trim().isEmpty())
             return;
-        DefeatedEnemyType type = classify(defeated.getType());
+        DefeatedEnemyType type = DefeatedEnemyType.forBossId(
+                defeated.getType().getId());
         this.gameplayEvents.publish(new BossDefeatedEvent(this.runId,
                 defeatIdOf(defeated, type), type, duration));
     }
@@ -243,26 +244,6 @@ public final class BossManager {
             this.defeatIds.put(defeated, id);
         }
         return id;
-    }
-
-    /**
-     * @param type
-     *            Kind of boss.
-     * @return Classification of the boss, UNKNOWN for an unlisted kind.
-     */
-    private static DefeatedEnemyType classify(final Boss.BossType type) {
-        switch (type) {
-        case BOSS_A:
-            return DefeatedEnemyType.BOSS_A;
-        case BOSS_B:
-            return DefeatedEnemyType.BOSS_B;
-        case BOSS_C:
-            return DefeatedEnemyType.BOSS_C;
-		case BOSS_D:
-			return DefeatedEnemyType.BOSS_D;
-        default:
-            return DefeatedEnemyType.UNKNOWN;
-        }
     }
 
     /**

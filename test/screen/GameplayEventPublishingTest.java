@@ -255,8 +255,8 @@ class GameplayEventPublishingTest {
         Seen<BossDefeatedEvent> defeats =
                 watch(game.getGameplayEvents(), BossDefeatedEvent.class);
 
-        damageBoss(game, Boss.BossType.BOSS_A.getMaxHealth());
-        damageBoss(game, Boss.BossType.BOSS_A.getMaxHealth());
+        damageBoss(game, Boss.BossType.ARGUS.getMaxHealth());
+        damageBoss(game, Boss.BossType.ARGUS.getMaxHealth());
 
         assertEquals(1, defeats.size());
         assertEquals("boss", defeats.get(0).getRunId());
@@ -280,7 +280,7 @@ class GameplayEventPublishingTest {
         keys[ControlsConfig.getKey(ControlsConfig.FIRE)] = true;
         game.update();
         game.damagePlayer(1, PlayerHitSource.ENEMY_BULLET, "test");
-        damageBoss(game, Boss.BossType.BOSS_A.getMaxHealth());
+        damageBoss(game, Boss.BossType.ARGUS.getMaxHealth());
 
         assertEquals(0, seen.size());
     }
@@ -384,7 +384,7 @@ class GameplayEventPublishingTest {
         endCooldown(ship, "destructionCooldown");
         keys[ControlsConfig.getKey(ControlsConfig.FIRE)] = true;
         game.update();
-        damageBoss(game, Boss.BossType.BOSS_A.getMaxHealth());
+        damageBoss(game, Boss.BossType.ARGUS.getMaxHealth());
 
         assertEquals(2, hits.size());
         assertTrue(hits.get(0).getEventId().startsWith("ENEMY_BULLET:"));
@@ -446,7 +446,7 @@ class GameplayEventPublishingTest {
                 new DeduplicatingListener<BossDefeatedEvent>(bossesHandled::add));
 
         game.damagePlayer(1, PlayerHitSource.ENEMY_BULLET, "hit");
-        damageBoss(game, Boss.BossType.BOSS_A.getMaxHealth());
+        damageBoss(game, Boss.BossType.ARGUS.getMaxHealth());
         // Deliver the same actions again, as a second forwarding path would.
         bus.publish(raw.get(0));
         bus.publish(new PlayerHitEvent(raw.get(0).getRunId(), raw.get(0).getEventId(),

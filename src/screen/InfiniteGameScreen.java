@@ -20,6 +20,7 @@ import records.RunSession;
 import hud.AchievementToast;
 import records.RecordsService;
 import event.EnemyDefeatedEvent;
+import event.DefeatedEnemyType;
 import event.GameplayEventIds;
 import event.GameplayEventPublisher;
 import event.PlayerHitSource;
@@ -28,7 +29,6 @@ import java.util.IdentityHashMap;
 import java.util.UUID;
 
 import engine.Cooldown;
-import engine.ControlsConfig;
 import engine.Core;
 import engine.DrawManager.SpriteType;
 import engine.GameState;
@@ -55,9 +55,8 @@ public class InfiniteGameScreen extends Screen {
 	private static final int ENEMIES_PER_WAVE = 8;
 	private static final int BOSS_WAVE_INTERVAL = 5;
 	private static final int MAX_BOSS_MINIONS = 2;
-	private static final Boss.BossType[] ENDLESS_BOSSES = {
-			Boss.BossType.BOSS_A, Boss.BossType.BOSS_B,
-			Boss.BossType.BOSS_C, Boss.BossType.BOSS_D };
+	private static final Boss.BossType[] ENDLESS_BOSSES =
+			Boss.BossType.values();
 	private static final int MINIMUM_SPAWN_INTERVAL = 300;
 	private static final int SPAWN_INTERVAL_STEP = 10;
 	private static final int KILLS_PER_SPEED_UP = 20;
@@ -73,6 +72,7 @@ public class InfiniteGameScreen extends Screen {
 	private Ship ship;
 	private PlayerStatus playerStatus;
 	private List<PlayerSlot> players;
+	private PlayerShipControls playerShipControls;
 	private List<ZigzagEnemyShip> enemies;
 	private Set<Bullet> bullets;
 	private Set<Bullet> enemyBullets;
@@ -96,6 +96,7 @@ public class InfiniteGameScreen extends Screen {
 	/** Prevents replaying the urgent track while the team remains on one shared life. */
 	private boolean lowLivesMusicStarted;
 	private RunSession runSession;
+	private boolean activePlayStarted;
 	private boolean abandoned;
 	private RecordsService recordsService;
 	private final GameplayEventRecorder eventRecorder;
@@ -154,6 +155,9 @@ public class InfiniteGameScreen extends Screen {
 			this.runSession.waveStarted();
 		this.enemies = new ArrayList<ZigzagEnemyShip>();
 		this.bullets = new HashSet<Bullet>();
+		this.playerShipControls = new PlayerShipControls(this.inputManager,
+				this.players, this.bullets, this.width,
+				this::recordPlayerShots);
 		this.enemyBullets = new HashSet<Bullet>();
 		this.spawnCooldown = Core.getCooldown(INITIAL_SPAWN_INTERVAL);
 		this.spawnCooldown.reset();
@@ -263,7 +267,7 @@ public class InfiniteGameScreen extends Screen {
 				// Infinite Mode never ends unless every life is lost, so Esc
 				// ends the run like a game over and Core records it. Only a
 				// run left before any active play has nothing to record.
-				if (runSession != null && runSession.getActiveDurationMillis(now) == 0) {
+				if (runSession != null && !this.activePlayStarted) {
 					this.abandoned = true;
 					if (recordsService != null) recordsService.abandonRun(runSession.getRunId());
 				}
@@ -273,6 +277,7 @@ public class InfiniteGameScreen extends Screen {
 				return;
 			}
 
+			this.activePlayStarted = true;
 			updatePlayerControls();
 			if (this.bossManager == null)
 				spawnEnemy();
@@ -305,45 +310,8 @@ public class InfiniteGameScreen extends Screen {
 	}
 
 	void updatePlayerControls() {
-		// Read controls from each slot so P1 keeps its saved bindings and P2
-		// uses A/D/W without creating a separate input manager.
 		for (PlayerSlot player : this.players) {
-			Ship playerShip = player.getShip();
-			// An eliminated player cannot control a ship that is only showing
-			// its destruction animation.
-			if (!player.isAlive() || playerShip.isDestroyed())
-				continue;
-
-			boolean moveRight = inputManager.isKeyDown(
-					player.getKey(ControlsConfig.RIGHT));
-			boolean moveLeft = inputManager.isKeyDown(
-					player.getKey(ControlsConfig.LEFT));
-			boolean isRightBorder = playerShip.getPositionX()
-					+ playerShip.getWidth() + playerShip.getSpeed()
-					> this.width - 1;
-			boolean isLeftBorder = playerShip.getPositionX()
-					- playerShip.getSpeed() < 1;
-
-			if (moveRight && !isRightBorder)
-				playerShip.moveRight();
-			if (moveLeft && !isLeftBorder)
-				playerShip.moveLeft();
-			if (inputManager.isKeyDown(player.getKey(ControlsConfig.FIRE))) {
-				int fired = playerShip.shoot(this.bullets);
-				this.bulletsShot += fired;
-				publishShotFired(fired);
-				// Play the shot sound only when a bullet was actually fired.
-				if (fired > 0)
-					AudioManager.playSFX("audio/sfx/player_shoot.wav");
-			}
-
-			// Each ship owns its burst timer; its follow-up bullets still join
-			// the shared bullet set and team-wide shot counter.
-			int burstFired = playerShip.updateBurst(this.bullets);
-			this.bulletsShot += burstFired;
-			publishShotFired(burstFired);
-			if (burstFired > 0)
-				AudioManager.playSFX("audio/sfx/player_shoot.wav");
+			this.playerShipControls.updatePlayer(player);
 		}
 	}
 
@@ -497,7 +465,7 @@ public class InfiniteGameScreen extends Screen {
 		drawManager.drawCenteredRegularString(this, LanguageManager.get("hud.wave") + this.wave, 25);
 		if (this.bossManager != null)
 			drawManager.drawBossHealthBar(this, this.bossManager.getHudInfo());
-		drawManager.drawLives(this, this.lives, this.maxLives);
+		drawManager.drawLives(this.lives, this.maxLives);
 		drawManager.drawHorizontalLine(this, SEPARATION_LINE_HEIGHT - 1);
 
 		// Infinite Mode has no items, so the whole status strip is free.
@@ -517,7 +485,7 @@ public class InfiniteGameScreen extends Screen {
 			drawManager.drawHorizontalLine(this,
 					this.height / 2 + this.height / 12);
 		}
-		drawManager.completeDrawing(this);
+		drawManager.completeDrawing();
 	}
 
 	private void playCountdownSound(final int countdown) {
@@ -640,7 +608,8 @@ public class InfiniteGameScreen extends Screen {
 		this.score += boss.getType().getPointValue();
 		this.shipsDestroyed++;
 		if (this.runSession != null) {
-			var type = GameScreen.classifyBoss(boss.getType());
+			var type = DefeatedEnemyType.forBossId(
+					boss.getType().getId());
 			this.recordsEvents.publish(new EnemyDefeatedEvent(getActiveRunId(),
 					GameplayEventIds.newId(type.name()), type));
 		}
@@ -753,6 +722,11 @@ public class InfiniteGameScreen extends Screen {
 	/** Sends the bullets fired this frame, if any, for accuracy statistics. */
 	private void publishShotFired(final int bulletCount) {
 		this.eventRecorder.publishShotFired(bulletCount);
+	}
+
+	private void recordPlayerShots(final int bulletCount) {
+		this.bulletsShot += bulletCount;
+		publishShotFired(bulletCount);
 	}
 
 	/** Sends one player bullet hitting an enemy, for accuracy statistics. */

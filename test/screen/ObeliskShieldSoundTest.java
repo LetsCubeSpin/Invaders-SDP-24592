@@ -18,7 +18,7 @@ import entity.BulletPool;
 import entity.PlayerStatus;
 import entity.PlayerStatusEvent;
 import entity.Ship;
-import entity.item.OrbitalAnnihilator;
+import boss.OrbitalAnnihilator;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -115,7 +115,7 @@ class ObeliskShieldSoundTest {
         game.initialize();
         BossManager manager = (BossManager) field(GameScreen.class, "bossManager").get(game);
         Boss boss = manager.getBoss();
-        assertEquals(Boss.BossType.BOSS_D, boss.getType());
+        assertEquals(Boss.BossType.OBELISK, boss.getType());
 
         // Freeze just the firing phase. BossObeliskTest exercises its charge, fire and expiry.
         Cooldown beam = new Cooldown(OrbitalAnnihilator.BEAM_DURATION, () -> 10_000L);

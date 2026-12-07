@@ -147,6 +147,6 @@ public class GameModeScreen extends MenuScreen { // Implementation of the game m
         } else {
             drawManager.drawPlayerSelectMenu(this, this.selected);
         }
-        drawManager.completeDrawing(this);
+        drawManager.completeDrawing();
     }
 }

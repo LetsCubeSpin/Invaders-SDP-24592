@@ -38,7 +38,6 @@ public final class CustomLevelMenu {
         }
         public Path getSource() { return source; }
         public String getFilename() { return source.getFileName().toString(); }
-        public LevelDefinition getLevel() { return session.getLoadedLevel().orElseThrow(); }
     }
 
     public interface View {

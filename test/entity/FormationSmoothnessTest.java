@@ -228,10 +228,4 @@ public final class FormationSmoothnessTest {
 		return formation;
 	}
 
-	private static int read(final Object target, final String name)
-			throws Exception {
-		Field field = EnemyShipFormation.class.getDeclaredField(name);
-		field.setAccessible(true);
-		return field.getInt(target);
-	}
 }
